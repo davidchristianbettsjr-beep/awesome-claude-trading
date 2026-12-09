@@ -34,6 +34,14 @@ from congress import OUT
 from data import load_ohlcv_many
 
 HOLD = 20
+# Pure ticker RENAMES: Yahoo keeps the whole price history under the new symbol, so an
+# old filing's ticker finds nothing. Used for price lookups only. Mergers where the old
+# and new histories belong to different companies (e.g. RTN, LLL) are deliberately NOT here.
+RENAMES = {"ANTM": "ELV", "UTX": "RTX", "SQ": "XYZ", "BK": "BNY", "GPS": "GAP", "FLT": "CPAY",
+           "PKI": "RVTY", "HFC": "DINO", "HHC": "HHH", "TPX": "SGI", "CTL": "LUMN", "HRS": "LHX",
+           "BLL": "BALL", "JEC": "J", "WLTW": "WTW", "NLOK": "GEN", "IIVI": "COHR", "SNE": "SONY",
+           "CREE": "WOLF", "RDS-A": "SHEL", "RDS-B": "SHEL", "BHI": "BKR", "ETP": "ET", "TMK": "GL",
+           "CTRP": "TCOM", "FB": "META", "DISCA": "WBD"}
 COST = 0.002          # round trip: 10 bps in + 10 bps out (qtlib default), on liquid stocks
 
 
@@ -47,6 +55,7 @@ def load_events(path=OUT / "house_trades.csv") -> pd.DataFrame:
     ev = (df.groupby(["member", "state", "district", "ticker", "side", "filing_date"], as_index=False)
             .agg(tx_date=("tx_date", "min"), amount_min=("amount_min", "sum"), lots=("doc_id", "size")))
     ev["lag_days"] = (ev.filing_date - ev.tx_date).dt.days
+    ev["px_ticker"] = ev.ticker.map(lambda t: RENAMES.get(t, t))
     return ev
 
 
@@ -61,9 +70,9 @@ def event_returns(ev: pd.DataFrame, px: dict) -> pd.DataFrame:
     idx = close.index
     out = []
     for e in ev.itertuples():
-        if e.ticker not in close or close[e.ticker].isna().all():
+        if e.px_ticker not in close or close[e.px_ticker].isna().all():
             out.append(None); continue
-        c, o = close[e.ticker], open_[e.ticker]
+        c, o = close[e.px_ticker], open_[e.px_ticker]
         i_tx = _pos(idx, e.tx_date, after=False)          # trade date (or next trading day)
         i_fd = _pos(idx, e.filing_date, after=False)      # filing date (or next trading day)
         i_in = _pos(idx, e.filing_date, after=True)       # first trading day AFTER filing: our entry (open)
@@ -89,12 +98,12 @@ def calendar_time(ev: pd.DataFrame, px: dict, side: str = "buy") -> pd.Series:
     close = px["Close"]; idx = close.index
     rets = close.pct_change()
     spy = rets["SPY"]
-    held = pd.DataFrame(0.0, index=idx, columns=sorted(set(ev.ticker) & set(close.columns)))
+    held = pd.DataFrame(0.0, index=idx, columns=sorted(set(ev.px_ticker) & set(close.columns)))
     for e in ev[(ev.side == side) & ev.i_in.notna()].itertuples():
-        if e.ticker not in held:
+        if e.px_ticker not in held:
             continue
         a = int(e.i_in) + 1                      # first return earned: day after the entry close
-        held.iloc[a: a + HOLD, held.columns.get_loc(e.ticker)] += 1.0
+        held.iloc[a: a + HOLD, held.columns.get_loc(e.px_ticker)] += 1.0
     n = held.sum(axis=1)
     port = (held * rets[held.columns].fillna(0.0)).sum(axis=1) / n.replace(0, np.nan)
     return (port - spy).where(n > 0).dropna()
@@ -116,7 +125,7 @@ def main():
     print(f"Disclosure lag: median {lag.median():.0f} days | 75th pct {lag.quantile(.75):.0f} | "
           f"filed later than the 45-day legal limit: {100*(lag>45).mean():.1f}%")
 
-    tickers = sorted(set(ev.ticker)) + ["SPY"]
+    tickers = sorted(set(ev.px_ticker)) + ["SPY"]
     px = load_ohlcv_many(tickers, start="2018-12-01")
     have = {t for t in tickers if t in px["Close"] and px["Close"][t].notna().any()}
     print(f"Tickers with Yahoo prices: {len(have)-1} of {len(tickers)-1} "
