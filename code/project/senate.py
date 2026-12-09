@@ -30,13 +30,22 @@ BASE = "https://efdsearch.senate.gov"
 UA = {"User-Agent": "Mozilla/5.0 (personal research script)"}
 
 
-def session() -> requests.Session:
-    S = requests.Session(); S.headers.update(UA)
-    r = S.get(f"{BASE}/search/home/", timeout=30)
-    tok = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', r.text).group(1)
-    S.post(f"{BASE}/search/home/", data={"prohibition_agreement": "1", "csrfmiddlewaretoken": tok},
-           headers={"Referer": f"{BASE}/search/home/"}, timeout=30)
-    return S
+def session(tries: int = 5) -> requests.Session:
+    """New session with the agreement accepted. Backs off if the site is throttling us."""
+    for k in range(tries):
+        try:
+            S = requests.Session(); S.headers.update(UA)
+            r = S.get(f"{BASE}/search/home/", timeout=30)
+            m = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', r.text)
+            if r.status_code == 200 and m:
+                S.post(f"{BASE}/search/home/", data={"prohibition_agreement": "1", "csrfmiddlewaretoken": m.group(1)},
+                       headers={"Referer": f"{BASE}/search/home/"}, timeout=30)
+                return S
+            print(f"  session: HTTP {r.status_code}, waiting {60*(k+1)}s", flush=True)
+        except requests.RequestException as e:
+            print(f"  session: {type(e).__name__}, waiting {60*(k+1)}s", flush=True)
+        time.sleep(60 * (k + 1))
+    raise RuntimeError("Senate eFD unavailable after retries")
 
 
 def list_ptrs(S: requests.Session, start: str = "01/01/2019") -> pd.DataFrame:
@@ -46,8 +55,17 @@ def list_ptrs(S: requests.Session, start: str = "01/01/2019") -> pd.DataFrame:
         data = {"start": str(offset), "length": "100", "report_types": "[11]", "filer_types": "[]",
                 "submitted_start_date": f"{start} 00:00:00", "submitted_end_date": "", "candidate_state": "",
                 "senator_state": "", "office_id": "", "first_name": "", "last_name": "", "csrfmiddlewaretoken": csrf}
-        j = S.post(f"{BASE}/search/report/data/", data=data, timeout=60,
-                   headers={"Referer": f"{BASE}/search/", "X-CSRFToken": csrf}).json()
+        for k in range(5):                           # the site's bot protection sometimes answers with HTML
+            try:
+                j = S.post(f"{BASE}/search/report/data/", data=data, timeout=60,
+                           headers={"Referer": f"{BASE}/search/", "X-CSRFToken": csrf}).json()
+                break
+            except (requests.RequestException, ValueError) as e:
+                print(f"  list page {offset}: {type(e).__name__}, retry in {30*(k+1)}s", flush=True)
+                time.sleep(30 * (k + 1)); S = session(); csrf = S.cookies.get("csrftoken")
+                data["csrfmiddlewaretoken"] = csrf
+        else:
+            raise RuntimeError(f"could not list Senate reports at offset {offset}")
         for first, last, office, link, date in j.get("data", []):
             m = re.search(r'/search/view/(ptr|paper)/([0-9a-f\-]+)/', link)
             rows.append({"first": first.strip(), "last": last.strip(), "office": office,
@@ -66,9 +84,12 @@ def fetch_ptr(S, doc_id: str) -> str | None:
     p = RAW / f"{doc_id}.html"
     if p.exists() and p.stat().st_size > 1000:
         return p.read_text()
-    r = S.get(f"{BASE}/search/view/ptr/{doc_id}/", timeout=60)
+    try:
+        r = S.get(f"{BASE}/search/view/ptr/{doc_id}/", timeout=60)
+    except requests.RequestException as e:
+        print(f"  {doc_id}: {type(e).__name__}", flush=True); return None
     if r.status_code != 200 or "<table" not in r.text:
-        return None
+        print(f"  {doc_id}: HTTP {r.status_code}, {len(r.text)} bytes", flush=True); return None
     RAW.mkdir(parents=True, exist_ok=True)
     p.write_text(r.text)
     return r.text
@@ -106,16 +127,18 @@ def parse_ptr(text: str) -> list[dict]:
     return out
 
 
-def build_senate_trades(start: str = "01/01/2019", delay: float = 0.6) -> pd.DataFrame:
+def build_senate_trades(start: str = "01/01/2019", delay: float = 1.0) -> pd.DataFrame:
     S = session()
     idx = list_ptrs(S, start)
     idx.to_csv(OUT / "senate_index.csv", index=False)
-    rows, fetched = [], 0
+    rows, fetched, failed = [], 0, []
     for i, r in enumerate(idx[idx.kind == "ptr"].itertuples()):
         cached = (RAW / f"{r.doc_id}.html").exists()
         text = fetch_ptr(S, r.doc_id)
-        if text is None and not cached:              # session may have expired: renew once
-            S = session(); text = fetch_ptr(S, r.doc_id)
+        if text is None and not cached:              # session expired or throttled: wait, renew, retry once
+            time.sleep(30); S = session(); text = fetch_ptr(S, r.doc_id)
+            if text is None:
+                failed.append(r.doc_id)
         if not cached:
             fetched += 1; time.sleep(delay)
             if fetched % 100 == 0:
@@ -127,6 +150,8 @@ def build_senate_trades(start: str = "01/01/2019", delay: float = 0.6) -> pd.Dat
     df = df[df.ticker.str.fullmatch(r"[A-Z][A-Z0-9\-]{0,6}")]           # '--' = no ticker
     df["lag_days"] = (df["filing_date"] - df["tx_date"]).dt.days
     df.to_csv(OUT / "senate_trades.csv", index=False)
+    pd.Series(failed, name="doc_id").to_csv(OUT / "senate_failed.csv", index=False)
+    print(f"Senate: {len(failed)} electronic reports could not be fetched (listed in senate_failed.csv)")
     print(f"Senate: {len(idx)} reports ({(idx.kind=='paper').sum()} paper, skipped), {len(df)} ticker transactions")
     return df
 

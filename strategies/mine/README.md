@@ -8,10 +8,15 @@ The rest of `strategies/` is the course's library of 44 published strategies. My
 
 ## Index
 
+Shared rules for every backtest (fills, costs, how R1–R12 are simulated, verdict rules): [backtest-conventions.md](backtest-conventions.md).
+
 | # | Strategy | Status | Spec | Backtest |
 |---|---|---|---|---|
-| | *(none yet: Phase 2)* | | | |
-| B | SPY benchmark, same $100 per trade | | | |
+| S1 | Congress quick filers | spec v1 (2026-12-09) | [S1-congress-quick-filers.md](S1-congress-quick-filers.md) | pending |
+| S2 | Earnings-surprise drift | spec v1 (2026-12-09) | [S2-earnings-surprise-drift.md](S2-earnings-surprise-drift.md) | pending |
+| S3 | Sector momentum | spec v1 (2026-12-09) | [S3-sector-momentum.md](S3-sector-momentum.md) | pending |
+| S4 | FDA first-approval basket | spec v1 (2026-12-09) | [S4-fda-first-approval.md](S4-fda-first-approval.md) | pending |
+| B | SPY benchmark: matched $100 trades + $500 buy-and-hold | spec v1 (2026-12-09) | [B-spy-benchmark.md](B-spy-benchmark.md) | with each strategy |
 
 ## Spec template
 
