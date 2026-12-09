@@ -1,0 +1,111 @@
+# My trading rules
+
+**Status: DRAFT v0 (2026-12-09).** The values below are the examples from my original brief. Confirm or change them before Phase 2. After that, change them only through the [change log](#rule-change-log) at the bottom, and never while a trade is open (R16).
+
+These rules apply in **every** phase: backtest, paper and live. The backtester and the paper trader will enforce them in code, not just in prompts ("hard limits in code, not in prompts", see [claude/guardrails.md](../claude/guardrails.md)). Every rule has an ID so the journal and weekly reports can say exactly which rule was broken.
+
+## Trading rules
+
+| ID | Rule | Value | Notes |
+|---|---|---|---|
+| R1 | Position size | $100 per trade, fractional shares allowed | Live: $50 for the first 2 weeks (R19) |
+| R2 | Max open positions | 5, so at most $500 deployed | $500 is capital *deployed*. Planned risk is 5 × $8 = $40 |
+| R3 | Stop-loss on every trade | −8% from entry ($8 on $100) | A gap can jump past the stop: see Note A |
+| R4 | Profit target | at least +16% (2× the stop), unless the strategy defines its own exit | See Note C |
+| R5 | Reward-to-risk filter | potential gain ≥ 2× potential loss | |
+| R6 | Daily loss limit | −$20 → no new trades that day | How losses are counted: Q2 |
+| R7 | Total stop | −$150 → pause everything and review | How losses are counted: Q2 |
+| R8 | Losing streak | 3 losses in a row → pause for a full review | See Note B |
+| R9 | No averaging down | never add money to a losing position | |
+| R10 | Liquidity filter | price > $5 and 20-day average volume > 1M shares/day | |
+| R11 | Earnings blackout | no new position within 2 trading days before an earnings report, unless the strategy is about earnings | |
+| R12 | Holding period | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20 | |
+| R13 | Pattern-day-trader check | check before any strategy that can buy and sell on the same day | A stop hit on the entry day also counts as a day trade. Account type: Q7 |
+| R14 | Order type (live) | limit orders only, no market orders | |
+| R15 | Pre-trade checklist | filled in before every trade, paper and live | [Template below](#pre-trade-checklist-r15) |
+| R16 | Rule changes | dated, with a reason, in the change log; never during an open trade | |
+| R17 | Live trading gate | only after my written approval; only through Robinhood's official agentic trading connection, in a separate account holding money I set aside; never unofficial or reverse-engineered APIs | |
+| R18 | Live order approval | show me the checklist and get my approval before every order | |
+| R19 | Live ramp-up | $50 per trade for the first 2 weeks; $100 only if live results match paper | |
+| R20 | Secrets | no passwords or API keys in the repo, ever; environment variables only | |
+
+### Phase gates
+
+| ID | Gate |
+|---|---|
+| G1 | Paper-trade the top 2 strategies forward on live prices for 4–8 weeks |
+| G2 | Pick a strategy only if it beat the benchmark in **both** the backtest and paper trading, over at least 30 trades, with a drawdown I can live with. If none qualifies, say so and propose changes |
+
+## What these rules imply (Step 0 analysis, 2026-12-09)
+
+**Note A: a stop limits the loss only if the price trades through it smoothly.** A stop order turns into a market order once triggered. If a stock closes at $100 and opens the next morning at $80 on bad news, the stop fills near $80: a $20 loss on a $100 position, not $8. So "$8 max loss" really means "$8 typical max loss". The simulator will model this: if a bar opens below the stop, the fill is the open.
+
+**Note B: three losses in a row is normal, even for a good strategy.** I simulated 100,000 sequences of 30 trades:
+
+| True win rate | Chance of at least one 3-loss streak in 30 trades |
+|---|---|
+| 35% | 99% |
+| 40% | 98% |
+| 50% | 91% |
+
+R8 will almost certainly fire during paper trading. That is fine if the "full review" is a short, defined checklist (Q4), not an open-ended stop.
+
+**Note C: +16% in 4 weeks is a big move for most liquid stocks.** I simulated random price paths with no edge, a −8% stop, a +16% target and a 20-day time exit:
+
+| Kind of stock | Hits target | Hits stop | Ends on time exit |
+|---|---|---|---|
+| SPY-like ETF (16% yearly vol) | 0.1% | 5.0% | 94.9% |
+| Typical large-cap (30% vol) | 5.7% | 28.0% | 66.3% |
+| Volatile stock (55% vol) | 24.3% | 52.6% | 23.1% |
+
+What this means:
+
+1. For ETFs and large-caps, the time exit (R12) decides most trades. The 2:1 payoff exists on paper, but it isn't the payoff you actually get.
+2. Fixed percentages quietly push the strategies toward volatile stocks, where the stop is hit about half the time.
+
+One option is to set the stop and target by each stock's typical daily move (ATR), for example a 2×ATR stop and a 4×ATR target, never wider than −8% (Q5).
+
+**Note D: breakeven win rate.** With a true 2:1 payoff you need to win more than 33% of trades, or about 35% after roughly 0.4% round-trip costs. Because of Note C the realised average win and average loss will differ from +16% and −8%, so we'll measure them rather than assume them.
+
+**Note E: 30 trades is little evidence, and hard to reach in 8 weeks.**
+
+- *Hard to reach:* with 5 slots and an average hold of about 10 trading days, you can open about 0.5 trades a day. Eight weeks of paper trading gives about 20 trades in total, shared by 2 strategies, so about 10 each.
+- *Little evidence:* even at 30 trades, a measured 40% win rate has a 95% range of roughly 22%–58%, which is too wide to tell apart from the 33% breakeven.
+
+See Q3.
+
+## Open questions (answer before Phase 2)
+
+- **Q1.** Confirm the values in the table. All of them were "e.g." examples in the brief.
+- **Q2.** How do we count losses for R6 and R7: realised only, or including open positions marked at the close? For R7, is it net P/L since the start, or the sum of losing trades only? *Suggestion:* R6 = realised P/L plus open P/L at today's close ≤ −$20. R7 = net P/L since the start, including open trades, ≤ −$150.
+- **Q3.** In paper trading, should each strategy get its own fake $500 sleeve (5 slots each, judged as if it were my only strategy)? And does "30 trades" mean paper trades alone, or backtest plus paper? *Suggestion:* separate sleeves, 30 paper trades per strategy, and extend paper trading past 8 weeks if needed rather than lowering the bar.
+- **Q4.** What does a "full review" (R7, R8) consist of? *Suggestion:* a written checklist in `lessons.md` with four questions. Were all rules followed? Did each trade match the strategy's written rules? Is the market condition the one the strategy was built for? Is the losing streak within what the backtest said to expect? If all four answers are yes, resume.
+- **Q5.** Keep the fixed −8%/+16% exits, or use volatility-scaled (ATR) exits capped at −8%? *Suggestion:* test both in Phase 2 and report both, logged as 2 variants.
+- **Q6.** What does "SPY benchmark with the same $100 per trade" mean? (a) *Matched trades:* each time a strategy buys $100 of a stock, also "buy" $100 of SPY on the same dates. (b) *Buy and hold:* $500 in SPY for the whole period. *Suggestion:* report both. (a) shows whether picking stocks added anything beyond being in the market; (b) shows whether all the effort beat doing nothing.
+- **Q7.** Will the live account be a cash account or a margin account? This decides R13:
+  - *Cash account:* the pattern-day-trader rule doesn't apply, but you can only reuse sale proceeds after they settle (T+1).
+  - *Margin account under $25k:* the PDT limits apply.
+  - FINRA has been changing the PDT rule, so I'll check the version in force before Phase 5.
+
+## Pre-trade checklist (R15)
+
+Copy this for every trade, paper and live. It gets saved with the trade.
+
+```
+Trade ID:              Date/time:              Mode: paper / live
+Ticker:                Strategy:
+Rule that triggered:   (quote the exact entry rule from strategies/mine/<strategy>.md)
+Entry (limit price):   Stop:                   Target:                 Time-exit date:
+Shares:                $ in:                   $ at risk (to stop):    Reward:risk:
+Confidence (1-5):      Why:
+What news or event could break the thesis:
+Market condition:      up / down / sideways    (definition set in Phase 1)
+Rule checks:  R2 slot free? | R5 >= 2:1? | R6 daily limit OK? | R7 total stop OK? | R8 not paused? |
+              R9 not adding to a loser? | R10 liquid? | R11 no earnings within 2 days? | R13 PDT OK?
+```
+
+## Rule change log
+
+| Date | Rule | Old | New | Reason | Any open trades? |
+|---|---|---|---|---|---|
+| 2026-12-09 | all | none | Draft v0 created from my brief | Step 0 setup | none |

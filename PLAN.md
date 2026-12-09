@@ -1,0 +1,51 @@
+# My trading research project
+
+A personal, phased project built on top of the awesome-claude-trading course. **Educational, not financial advice.** Each phase stops for my review before the next one starts.
+
+## Status
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
+| 1. Research | ⏳ next | Blocked until the cloud environment can reach data sites (see finding 3) |
+| 2. Build and backtest | not started | Answer open questions Q1–Q7 in `journal/rules.md` first |
+| 3. Paper trading (4–8 weeks) | not started | |
+| 4. Choose a strategy | not started | Gate G2 |
+| 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
+
+## Where things live
+
+| Folder | Contents |
+|---|---|
+| [research/](research/README.md) | Dated idea files `YYYY-MM-DD-<topic>.md` |
+| [strategies/mine/](strategies/mine/README.md) | Plain-English rules for my strategies. The rest of `strategies/` is the course's library |
+| [backtests/](backtests/README.md) | One folder per backtest run: summary, trade list, equity |
+| [journal/](journal/README.md) | `rules.md`, `trades.csv`, `lessons.md` (later `tax-ledger.csv`) |
+| [reports/](reports/README.md) | Weekly reports, monthly reviews, `dashboard.html` |
+| [code/](code/README.md) | The course engine `qtlib.py` plus 13 example scripts. New code goes alongside it |
+
+## Step 0 findings (2026-12-09)
+
+**What the repo already has**
+
+- `code/qtlib.py`: a small, honest *portfolio-weight* backtester. It covers Yahoo Finance prices (or random "synthetic" data offline), flat costs in basis points, and a last-30% hold-out. Stats: CAGR, vol, Sharpe, t-stat, max drawdown, daily hit rate.
+- 13 example strategies (momentum, trend, pairs, calendar effects…), all ETF or index level and rebalanced on a schedule.
+- 44 written strategy guides, a backtest checklist, risk and sizing guides, and Claude slash commands (`/backtest`, `/critique`, `/explain`, `/quiz`, `/learn`).
+- **No broker code at all.** Brokers, including Robinhood, appear only as links in `tools/brokers-and-apis.md`. Guardrails exist as documentation only; no hooks are installed.
+
+**Findings**
+
+1. **qtlib's timing differs from its docs.** The docstring says a signal is "traded at the close of day t+1". A test shows `backtest(..., lag=1)` actually earns the return from the close of the signal day itself. That's a common convention, but it's optimistic. On a 1-week reversal strategy (synthetic data) the gap changes the Sharpe from −0.31 to +0.22. My new code fills at the **next day's open**, which is what a retail order placed after the close would get.
+2. **qtlib's "Hit rate %" is the share of positive days, not the share of winning trades.** It counts flat days as misses, so turn-of-month shows ~9%. Per-trade win rate needs a trade-level simulator.
+3. **This cloud environment can't reach any data site yet.** Yahoo, SEC, House/Senate disclosures, Capitol Trades, Quiver, FDA, USAspending, FRED and Robinhood are all refused by the network policy. Nothing beyond the offline `--synthetic` mode runs until hosts are allowed.
+4. `yfinance` and `matplotlib` weren't installed in the container (they are in `code/requirements.txt`).
+
+**What's missing for this plan** (to build, mostly in Phases 1–3)
+
+- A **trade-level simulator**: $100 positions, fractional shares, stops and targets checked on daily high/low, gaps, next-open fills, slippage, max 5 slots, daily and total loss limits, time exits. It will use the same rules and code for backtest and paper trading.
+- **OHLCV data loader**: qtlib loads only close (and open). Stops need high/low; the liquidity filter needs volume.
+- **Event data**: earnings calendar, congressional trades (with filing dates), committee assignments, FDA, contracts, news. None exists yet.
+- **Market-condition labels** (up / down / sideways) for the regime breakdown.
+- **Paper-trading runner**: a daily job after the close, because this container isn't permanent.
+- **Journal tooling**: weekly reports, dashboard, tax ledger with wash-sale flags.
+- **Guardrail hooks** before any broker connection (Phase 5).

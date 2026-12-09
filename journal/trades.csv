@@ -1,0 +1,1 @@
+trade_id,mode,entry_date,exit_date,ticker,strategy,entry_price,exit_price,shares,dollars_in,dollars_out,pnl_dollars,pnl_pct,hold_days,stop_price,target_price,exit_reason,entry_reason,confidence,market_condition
