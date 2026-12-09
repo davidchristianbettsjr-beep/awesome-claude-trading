@@ -7,8 +7,8 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
-| 1. Research | ⏳ next | Blocked until the cloud environment can reach data sites (see finding 3) |
-| 2. Build and backtest | not started | Answer open questions Q1–Q7 in `journal/rules.md` first |
+| 1. Research | 🔄 in progress (2026-12-09) | Network now open. Files in `research/2026-12-09-*.md` |
+| 2. Build and backtest | not started | Rules are final (v1, 2026-12-09) |
 | 3. Paper trading (4–8 weeks) | not started | |
 | 4. Choose a strategy | not started | Gate G2 |
 | 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
@@ -22,7 +22,9 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 | [backtests/](backtests/README.md) | One folder per backtest run: summary, trade list, equity |
 | [journal/](journal/README.md) | `rules.md`, `trades.csv`, `lessons.md` (later `tax-ledger.csv`) |
 | [reports/](reports/README.md) | Weekly reports, monthly reviews, `dashboard.html` |
-| [code/](code/README.md) | The course engine `qtlib.py` plus 13 example scripts. New code goes alongside it |
+| [code/](code/README.md) | The course engine `qtlib.py` plus 13 example scripts |
+| `code/project/` | My project code: data loader (OHLCV, cached), market regime, congress trades, earnings calendar, innovation APIs |
+| `data/` | Downloaded raw data and caches. **Git-ignored**: rebuilt by the scripts, never committed |
 
 ## Step 0 findings (2026-12-09)
 
