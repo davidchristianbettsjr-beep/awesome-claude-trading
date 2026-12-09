@@ -54,3 +54,4 @@
 | Date | Variant | Seen results first? |
 |---|---|---|
 | 2026-12-09 | V1–V4 per conventions; robustness +5%/+20% and market-cap priority | No |
+| 2026-12-09 | **Data cleaning:** keep only reports where Nasdaq's own surprise field is present (the surprise itself is still computed by us). Rows without it include placeholder actual EPS of 999 (JMIA, nine times) and unit errors (WHD 431.40, CNQ 368.52), which would otherwise top the priority queue. Removes 29 qualifying events in 13 years | **No**: decided from the raw earnings data before any S2 return was computed |

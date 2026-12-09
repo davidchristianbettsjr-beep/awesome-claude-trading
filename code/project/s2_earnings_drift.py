@@ -32,7 +32,10 @@ MIN_FC = 0.10
 def reports() -> pd.DataFrame:
     h = history()
     h = h[h.ticker.str.fullmatch(r"[A-Z][A-Z\-]{0,5}") & h.eps_forecast.notna() & h.eps_actual.notna()]
-    h = h[h.eps_forecast.abs() >= MIN_FC].copy()
+    h = h[h.eps_forecast.abs() >= MIN_FC]
+    # Data cleaning (spec change list, decided before any returns): Nasdaq leaves its own surprise field empty
+    # on rows with placeholder/unit-error actuals (e.g. JMIA 999.00, CNQ 368.52); drop those rows.
+    h = h[h.surprise_pct.notna()].copy()
     h["surprise_pct_calc"] = 100 * (h.eps_actual - h.eps_forecast) / h.eps_forecast.abs()
     return h
 
