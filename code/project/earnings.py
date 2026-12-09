@@ -91,3 +91,28 @@ def in_blackout(entry_day, earnings_day, days: int = 2) -> bool:
         return False
     window = pd.bdate_range(pd.Timestamp(entry_day), periods=days + 1)
     return pd.Timestamp(earnings_day).normalize() in set(window.normalize())
+
+
+def history(years=None) -> pd.DataFrame:
+    """All downloaded history files (data/earnings/history_YYYY.csv), tickers in Yahoo style."""
+    files = sorted(CACHE.glob("history_*.csv"))
+    if years is not None:
+        files = [f for f in files if int(f.stem.split("_")[1]) in set(years)]
+    if not files:
+        return pd.DataFrame()
+    df = pd.concat([pd.read_csv(f, parse_dates=["date"]) for f in files], ignore_index=True)
+    df["ticker"] = df["ticker"].astype(str).str.strip().str.upper().str.replace(r"[./]", "-", regex=True)
+    return df.drop_duplicates(["date", "ticker"])
+
+
+def report_dates(years) -> dict:
+    """{ticker: sorted numpy datetime64 array} of report dates, for tradesim's R11 check.
+
+    Raises if any requested year has not been downloaded: R11 must never be silently skipped.
+    """
+    have = {int(f.stem.split("_")[1]) for f in CACHE.glob("history_*.csv")}
+    missing = sorted(set(years) - have)
+    if missing:
+        raise RuntimeError(f"earnings history missing for {missing}: R11 can't be applied yet")
+    h = history(years)
+    return {t: np.sort(g["date"].values.astype("datetime64[D]")) for t, g in h.groupby("ticker")}

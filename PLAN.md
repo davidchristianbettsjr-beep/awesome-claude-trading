@@ -8,7 +8,7 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 |---|---|---|
 | 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
 | 1. Research | ✅ done 2026-12-09 | [Summary](research/2026-12-09-phase1-summary.md): 12 ideas scored; congressional buys don't beat SPY after the delay |
-| 2. Build and backtest | ⏳ next: waiting for approval of the strategy list | Proposed: S1 congress quick filers, S2 earnings-surprise drift, S3 sector momentum, S4 optional, SPY benchmark |
+| 2. Build and backtest | 🔄 in progress (approved 2026-12-09) | Specs written first: [strategies/mine/](strategies/mine/README.md). Simulator enforcing R1–R12: `code/project/tradesim.py` (15 unit tests). S3 done: **does not beat SPY** ([summary](backtests/S3-sector-momentum/2026-12-09/summary.md)). S1, S2, S4 running |
 | 3. Paper trading (4–8 weeks) | not started | |
 | 4. Choose a strategy | not started | Gate G2 |
 | 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
@@ -23,7 +23,7 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 | [journal/](journal/README.md) | `rules.md`, `trades.csv`, `lessons.md` (later `tax-ledger.csv`) |
 | [reports/](reports/README.md) | Weekly reports, monthly reviews, `dashboard.html` |
 | [code/](code/README.md) | The course engine `qtlib.py` plus 13 example scripts |
-| `code/project/` | My project code: data loader (OHLCV, cached), market regime, congress trades, earnings calendar, innovation APIs |
+| `code/project/` | My project code: data loader (OHLCV, cached), market regime, congress trades (House + Senate), earnings calendar, innovation APIs, trade simulator, one backtest script per strategy |
 | `data/` | Downloaded raw data and caches. **Git-ignored**: rebuilt by the scripts, never committed |
 
 ## Step 0 findings (2026-12-09)

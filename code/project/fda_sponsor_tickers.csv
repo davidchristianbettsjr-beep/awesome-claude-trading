@@ -1,0 +1,322 @@
+date,brand,ticker,first,note
+2018-01-26,LUTATHERA,NVS,0,AAA acquired by Novartis 22 Jan 2018
+2019-02-06,CABLIVI,SNY,0,Ablynx acquired by Sanofi 2018
+2020-07-02,BYFAVO,,,Acacia Pharma: Euronext-listed
+2016-04-29,NUPLAZID,ACAD,1,
+2023-03-10,DAYBUE,ACAD,0,
+2026-02-12,ADQUEY,,,Acrotech: Aurobindo subsidiary
+2015-12-21,UPTRAVI,,,Actelion: Swiss-listed
+2021-04-23,ZYNLONTA,ADCT,1,
+2017-12-20,MACRILEN,AEZS,1,
+2022-02-17,AQVESME,AGIO,0,Tibsovo 2018 was Agios's first
+2026-10-09,HOVILPRI,,,AiCuris: private
+2018-05-21,DOPTELET,DOVA,1,AkaRx = Dova Pharmaceuticals subsidiary; Dova acquired by Sobi 2019
+2018-10-05,TEGSEDI,AKCA,1,Akcea (majority-owned by Ionis); acquired 2020
+2024-03-27,VAFSEO,AKBA,1,check: Auryxia (2014; Keryx) not an NME
+2025-04-23,PENPULIMAB,,,Akeso: Hong Kong-listed
+2017-12-18,RHOPRESSA,AERI,1,Aerie Pharmaceuticals at approval; Alcon acquired 2022
+2025-05-28,TRYPTYR,ALC,0,
+2015-10-23,STRENSIQ,ALXN,0,
+2015-12-08,KANUMA,ALXN,0,
+2018-12-21,ULTOMIRIS,ALXN,0,
+2026-11-13,KLYGEFA,AZN,0,Alexion owned by AstraZeneca since 2021
+2024-03-29,VOYDEYA,AZN,0,
+2015-10-05,ARISTADA,ALKS,1,check: Alkermes's first NME
+2021-05-28,LYBALVI,ALKS,0,
+2018-10-01,SEYSARA,,,Almirall: Spanish-listed
+2020-12-14,KLISYRI,,,Almirall: Spanish-listed
+2024-04-22,ANKTIVA,IBRX,1,Altor = ImmunityBio subsidiary
+2018-08-10,GALAFOLD,FOLD,1,
+2023-09-28,POMBILITI,FOLD,0,
+2020-05-26,ARTESUNATE,,,Amivas: private
+2020-04-24,ONGENTYS,AMRX,1,check: Amneal's first NME
+2022-09-29,RELYVRIO,AMLX,1,
+2016-12-14,EUCRISA,PFE,0,Anacor acquired by Pfizer June 2016
+2024-11-22,RAPIBLYK,,,AOP Health: private
+2021-05-14,EMPAVELI,APLS,1,
+2019-09-12,IBSRELA,ARDX,1,
+2021-12-17,VYVGART,ARGX,1,
+2018-06-27,MEKTOVI,ARRY,1,Array BioPharma; ticker later reused by Array Technologies (2020)
+2018-06-27,BRAFTOVI,ARRY,1,same day as Mektovi: one event
+2025-11-18,REDEMPLO,ARWR,1,
+2021-08-25,SKYTROFA,ASND,1,
+2024-08-09,YORVIPATH,ASND,0,
+2026-02-27,YUVIWEL,ASND,0,
+2021-01-22,LUPKYNIS,AUPH,1,
+2021-03-10,FOTIVDA,AVEO,1,acquired by LG Chem 2023
+2020-05-28,TAUVID,LLY,0,Avid = Lilly subsidiary
+2019-03-20,SUNOSI,JAZZ,0,Jazz held Sunosi at approval; sold to Axsome 2022
+2023-09-08,APHEXDA,BLRX,1,BioLineRx's NDA; Ayrmid licensed it later
+2017-11-02,VYZULTA,BHC,0,Valeant (VRX) at approval; renamed Bausch Health (BHC) 2018
+2016-07-11,XIIDRA,SHPG,0,Shire at approval
+2023-05-18,MIEBO,BLCO,0,
+2017-03-23,SYMPROIC,,,Shionogi at approval: OTC
+2024-03-13,TEVIMBRA,ONC,0,BeiGene (BGNE) renamed BeOne (ONC) 2025
+2019-11-14,BRUKINSA,ONC,1,BeiGene (BGNE) at approval
+2026-05-13,BEQALZI,ONC,0,
+2018-08-20,DIACOMIT,,,Biocodex: private
+2018-05-16,LUCEMYRA,,,US WorldMeds: private
+2020-12-03,ORLADEYO,BCRX,0,Rapivab (2014) was BioCryst's first
+2016-05-27,AXUMIN,,,Blue Earth Diagnostics: private (Bracco)
+2023-05-25,POSLUMA,,,Blue Earth Diagnostics: private (Bracco)
+2020-01-09,AYVAKIT,BPMC,1,acquired by Sanofi 2025
+2024-06-18,SOFDRA,,,Botanix: ASX-listed
+2024-11-27,IOMERVU,,,Bracco: private
+2020-02-12,PIZENSY,,,Braintree: private
+2024-11-22,ATTRUBY,BBIO,0,Nulibry (2021) was BridgeBio's first
+2015-09-04,XURIDEN,,,Wellstat: private
+2020-11-25,DANYELZA,YMAB,1,Y-mAbs at approval
+2018-11-28,FIRDAPSE,CPRX,1,
+2023-10-26,AGAMREE,CPRX,0,
+2026-07-14,REVTORPYK,CELC,1,
+2026-08-13,TAUKLARIFY,LNTH,0,
+2024-12-13,UNLOXCYT,CKPT,1,
+2017-08-29,BENZNIDAZOLE,,,Chemo Research: private
+2021-10-07,TAVNEOS,CCXI,1,acquired by Amgen 2022
+2025-08-06,MODEYSO,JAZZ,0,Chimerix acquired by Jazz April 2025; Tembexa (2021) was Chimerix's first
+2018-06-25,ZEMDRI,AKAO,1,Achaogen at approval (bankrupt 2019)
+2019-10-08,SCENESSE,,,Clinuvel: ASX-listed / OTC ADR
+2026-11-24,EKITNA,COGT,1,
+2023-10-27,LOQTORZI,CHRS,1,first novel (earlier products are biosimilars)
+2021-03-02,AZSTARYS,ZVRA,1,KemPharm (KMPH) at approval; renamed Zevra (ZVRA) 2023
+2026-03-25,LIFYORLI,CORT,1,Korlym (2012) is not an NME
+2023-11-15,DEFENCATH,CRMD,1,
+2019-06-21,VYLEESI,AMAG,0,AMAG at approval; Feraheme (2009) was its first
+2018-11-16,AEMCOLO,,,Cosmo: Swiss-listed
+2025-09-25,PALSONIFY,CRNX,1,
+2025-06-16,ANDEMBRY,,,CSL: ASX-listed / OTC
+2020-09-03,DETECTNET,,,Curium: private
+2025-12-19,MYQORZO,CYTK,1,
+2024-04-23,OJEMDA,DAWN,1,
+2020-05-15,QINLOCK,DCPH,1,acquired by Ono 2024
+2025-02-14,ROMVIMZA,,,Deciphera owned by Ono (OTC) since 2024
+2026-12-03,VELEXBRU,,,Deciphera owned by Ono (OTC) since 2024
+2026-03-24,AVLAYAH,DNLI,1,
+2025-07-02,ZEGFROVY,,,Dizal: Shanghai-listed
+2018-08-22,OXERVATE,,,Dompé: private
+2019-12-20,TISSUEBLUE,,,Dutch Ophthalmic: private
+2018-08-23,TAKHZYRO,SHPG,0,Shire at approval (Dyax acquired 2016)
+2026-09-23,LYRFIGTU,,,Elevar/HLB: Korean-listed
+2016-03-18,ANTHIM,,,Elusys: private
+2023-05-23,XACDURO,INVA,0,Entasis acquired by Innoviva 2022; Innoviva = former Theravance Inc (Vibativ 2009)
+2025-12-12,NUZOLVENCE,INVA,0,
+2020-01-23,TAZVERIK,EPZM,1,acquired by Ipsen 2022
+2020-02-21,NEXLETOL,ESPR,1,
+2020-02-26,NEXLIZET,ESPR,0,
+2023-11-16,RYZNEUTA,,,Evive: private
+2017-09-15,SOLOSEC,,,Symbiomix: private at approval
+2019-02-01,JEUVEAU,EOLS,1,
+2023-09-22,EXXUA,,,Fabre-Kramer: private
+2019-10-10,FLUORODOPA,,,Feinstein Institutes: non-profit
+2019-05-03,VYNDAQEL,PFE,0,
+2018-07-27,OMEGAVEN,,,Fresenius: German-listed
+2019-10-04,AKLIEF,,,Galderma: private at approval
+2024-08-12,NEMLUVIO,,,Galderma: Swiss-listed
+2024-12-13,NEMLUVIO,,,Galderma: Swiss-listed
+2020-05-20,CERIANNA,,,Zionexa: private
+2024-09-27,FLYRCADO,GEHC,0,
+2023-05-19,EPKINLY,GMAB,1,Darzalex is Janssen's BLA
+2024-06-06,RYTELO,GERN,1,
+2019-11-07,EXEM,,,Giskit: private
+2019-11-25,OXBRYTA,GBT,1,acquired by Pfizer 2022
+2022-09-21,ELUCIREM,,,Guerbet: French-listed
+2026-05-29,CYPSEDO,,,Haisco: Chinese-listed
+2019-08-14,WAKIX,,,Harmony: private until its Aug 2020 IPO
+2018-04-19,AKYNZEO,,,Helsinn: private
+2021-05-28,TRUSELTIQ,BBIO,0,QED = BridgeBio affiliate; Nulibry came first (Feb 2021)
+2019-08-19,XENLETA,NBRV,1,Nabriva at approval
+2020-01-21,TEPEZZA,HZNP,0,Horizon had earlier NMEs (Ravicti via Hyperion)
+2024-02-29,LETYBO,,,Hugel: Korean-listed
+2022-01-07,QUVIVIQ,,,Idorsia: Swiss-listed
+2024-03-19,TRYVIO,,,Idorsia: Swiss-listed
+2022-03-18,ZTALMY,MRNS,1,Marinus at approval
+2026-02-23,LOARGYS,,,Immedica: private
+2022-01-25,KIMMTRAK,IMCR,1,
+2022-11-14,ELAHERE,IMGN,1,acquired by AbbVie 2024
+2020-04-22,TRODELVY,IMMU,1,acquired by Gilead 2020
+2018-09-13,LUMOXITI,AZN,0,AstraZeneca at approval
+2025-08-12,BRINSUPRI,INSM,0,Iplex (2005) was Insmed's first novel approval
+2016-05-27,OCALIVA,ICPT,1,
+2026-03-17,LYNAVOY,,,Intercept owned by Alfasigma (private) since 2023
+2019-12-20,CAPLYTA,ITCI,1,acquired by J&J 2025
+2024-09-24,AQNEURSA,,,IntraBio: private
+2015-12-22,ZURAMPIC,AZN,0,AstraZeneca at approval
+2024-04-03,ZEVTERA,,,Basilea at approval: Swiss-listed
+2024-03-21,DUVYZAT,,,Italfarmaco: private
+2024-10-25,ORLYNVAH,ITRM,1,
+2017-02-07,PARSABIV,AMGN,0,KAI = Amgen subsidiary
+2025-07-03,EKTERLY,KALV,1,
+2019-07-03,XPOVIO,KPTI,1,
+2025-11-13,KOMZIFTI,KURA,1,
+2017-12-21,GIAPREZA,LJPC,1,acquired by Innoviva 2022
+2025-07-31,VIZZ,LENZ,1,
+2021-12-27,ADBRY,,,LEO Pharma: private
+2025-07-23,ANZUPGO,,,LEO Pharma: private
+2023-05-26,INPEFA,LXRX,0,Xermelo (2017) came first
+2025-12-12,LEROCHOL,,,LIB Therapeutics: private
+2017-12-11,XEPI,,,Medimetriks: private
+2020-07-24,XEGLYZE,RDY,1,UNCERTAIN: Dr. Reddy's as licensee at approval
+2024-01-05,ZELSUVMI,LGND,0,Novan assets bought by Ligand 2023; Ligand had earlier NMEs
+2023-01-27,JAYPIRCA,LLY,0,Loxo owned by Lilly since 2019
+2024-04-17,LUMISIGHT,,,Lumicell: private
+2020-02-26,BARHEMSYS,,,Acacia Pharma: Euronext-listed
+2020-02-21,VYEPTI,,,Lundbeck: Danish-listed / OTC
+2024-03-14,REZDIFFRA,MDGL,1,
+2022-09-14,TERLIVAZ,MNK,0,UNCERTAIN listing after the 2022 bankruptcy exit
+2026-11-17,LEMBAZ,,,Mandos: private
+2018-08-10,ANNOVERA,,,Population Council: non-profit
+2021-04-15,NEXTSTELLIS,,,Mayne: ASX-listed
+2017-03-21,XADAGO,,,US WorldMeds: private
+2018-06-13,MOXIDECTIN,,,MDGH: non-profit
+2025-01-21,GRAFAPEX,,,Medexus: TSX-listed
+2022-12-28,NEXOBRID,MDWD,1,
+2017-06-19,BAXDELA,,,Melinta: private at approval
+2024-12-04,BIZENGRI,MRUS,1,
+2025-09-19,FORZINITY,,,Mighty: private
+2025-12-12,CARDAMYST,MIST,1,
+2015-03-17,CHOLBAM,TVTX,1,Retrophin (RTRX) bought rights Jan 2015; renamed Travere (TVTX) 2020
+2021-09-29,LIVMARLI,MIRM,1,
+2026-09-25,ATEBRIOZ,MIRM,0,
+2026-11-23,WELGEMDA,,,ML Bio: private
+2020-07-31,MONJUVI,MOR,1,acquired by Novartis 2024
+2023-03-22,REZZAYO,CDTX,1,Cidara at approval
+2022-04-26,VIVJOA,,,Mycovia: private
+2018-11-09,YUPELRI,MYL,0,Mylan at approval
+2019-08-14,PRETOMANID,,,TB Alliance: non-profit
+2017-04-11,INGREZZA,NBIX,1,
+2024-12-13,CRENESSITY,NBIX,0,
+2020-08-12,VILTEPSO,,,Nippon Shinyaku: Japanese-listed
+2018-11-20,GAMIFANT,,,NovImmune: private
+2015-01-23,NATPARA,NPSP,0,Gattex (2012) came first
+2026-07-22,JIDEYTRO,NUVL,1,
+2026-11-17,NELKARMI,NUVL,0,
+2025-06-11,IBTROZI,NUVB,1,
+2022-09-22,OMLONTI,,,Santen: Japanese-listed
+2025-12-23,YARTEMLEA,OMER,1,Omidria (2014) is not an NME
+2021-11-29,CYTALUX,,,On Target: private
+2024-02-22,EXBLIFEP,,,Orchid: Indian-listed
+2022-05-23,VTAMA,ROIV,1,Dermavant (Roivant) at approval
+2026-07-24,LYTENAVA,OTLK,1,
+2018-10-02,NUZYRA,PRTK,1,
+2016-12-19,RUBRACA,CLVS,1,Clovis at approval
+2021-02-12,COSELA,GTHX,1,G1 Therapeutics at approval
+2021-11-12,BESREMI,,,PharmaEssentia: Taiwan-listed
+2023-03-24,JOENJA,PHAR,0,Ruconest (2014; CBER) came first
+2022-05-03,VOQUEZNA,PHAT,1,
+2022-12-23,XENOVIEW,,,Polarean: AIM-listed
+2017-06-23,BEVYXXA,PTLA,1,
+2026-08-27,LISRAYA,ROIV,0,Priovant = Roivant subsidiary; Vtama came first
+2021-05-26,PYLARIFY,LNTH,0,Progenics owned by Lantheus since 2020
+2022-11-17,TZIELD,PRVB,1,
+2017-02-09,EMFLAZA,,,Marathon: private at approval
+2025-07-28,SEPHIENCE,PTCT,0,
+2017-07-17,NERLYNX,PBYI,1,
+2017-04-28,TYMLOS,RDUS,1,
+2026-09-28,EMCITATE,,,Rare Thyroid Therapeutics: private
+2020-03-06,ISTURISA,,,Recordati: Italian-listed
+2022-02-04,ENJAYMO,SNY,0,Sanofi at approval
+2017-08-29,VABOMERE,MDCO,0,The Medicines Company at approval
+2022-09-07,DAXXIFY,RVNC,1,
+2026-08-26,RASONQUE,RVMD,1,
+2020-11-25,IMCIVREE,RYTM,1,
+2020-12-21,EBANGA,,,Ridgeback: private
+2018-04-17,TAVALISSE,RIGL,1,
+2020-09-04,GAVRETO,BPMC,0,Blueprint at approval; Ayvakit came first
+2022-12-01,REZLIDHIA,RIGL,0,
+2026-05-01,VEPPANU,RIGL,0,
+2019-03-19,ZULRESSO,SAGE,1,
+2017-01-19,TRULANCE,SGYP,1,Synergy Pharmaceuticals at approval
+2016-09-19,EXONDYS,SRPT,1,
+2019-12-12,VYONDYS,SRPT,0,
+2021-02-25,AMONDYS,SRPT,0,
+2026-09-11,ISEMBYLD,SRRK,1,
+2020-04-17,TUKYSA,SGEN,0,
+2021-09-20,TIVDAK,SGEN,0,
+2015-02-23,FARYDAK,NVS,0,Novartis at approval
+2018-09-24,COPIKTRA,VSTM,1,Verastem at approval
+2020-11-20,ZOKINVY,EIGR,1,Eiger at approval
+2021-02-26,NULIBRY,BBIO,1,Origin Biosciences = BridgeBio affiliate
+2026-01-12,ZYCUBO,,,Sentynl: Zydus subsidiary
+2019-07-25,ACCRUFER,,,Shield: AIM-listed
+2018-07-13,TPOXX,SIGA,1,
+2019-11-21,XCOPRI,,,SK Biopharm: private at approval
+2022-02-28,VONJO,CTIC,0,CTI = Cell Therapeutics (Trisenox 2000)
+2022-09-09,ROLVEDON,SPPI,0,
+2023-11-27,OGSIVEO,SWTX,1,
+2025-02-11,GOMEKLI,SWTX,0,
+2015-08-18,ADDYI,,,Sprout: private at approval
+2018-12-21,ELZONRIS,STML,1,
+2023-01-27,ORSERDU,,,Menarini: private
+2020-12-18,ORGOVYX,MYOV,1,Myovant at approval
+2020-12-23,GEMTESA,UROV,1,Urovant at approval
+2021-04-02,QELBREE,SUPN,1,
+2024-11-15,REVUFORJ,SNDX,1,
+2023-07-24,XDEMVY,TARS,1,
+2026-09-11,PIXCLARA,TLX,1,check: Illuccix (2021) is a kit for an already-approved agent
+2015-09-01,VARUBI,TSRO,1,Tesaro at approval
+2017-02-28,XERMELO,LXRX,1,Lexicon at approval
+2020-12-16,MARGENZA,MGNX,1,MacroGenics at approval
+2018-08-27,XERAVA,TTPH,1,
+2021-02-05,UKONIQ,TGTX,1,
+2022-12-28,BRIUMVI,TGTX,0,
+2023-01-20,BRENZAVVY,,,TheracosBio: private
+2018-03-06,TROGARZO,,,TaiMed: Taiwan-listed
+2023-02-17,FILSPARI,TVTX,0,Cholbam (2015) came first
+2020-08-07,OLINVYK,TRVN,1,
+2019-08-21,GALLIUM,,,University: non-profit
+2017-11-15,MEPSEVII,RARE,1,
+2020-06-30,DOJOLVI,RARE,0,
+2015-03-10,UNITUXIN,UTHR,0,
+2020-12-01,GALLIUM,,,University: non-profit
+2017-02-15,SILIQ,BHC,0,Valeant (VRX) at approval
+2018-07-31,MULPLETA,,,Shionogi: OTC
+2021-03-18,PONVORY,JNJ,0,Janssen at approval
+2025-12-30,NEREUS,VNDA,0,
+2026-02-20,BYSANTI,VNDA,0,
+2026-07-07,TRUTAKNA,VERA,1,
+2025-05-08,AVMAPKI,VSTM,0,
+2020-06-11,UPLIZNA,VIE,1,Viela at approval; acquired by Horizon 2021
+2021-08-23,KORSUVA,CARA,1,Cara at approval
+2015-10-21,VELTASSA,RLYP,1,Relypsa at approval
+2026-06-26,LUMVOA,VRDN,1,
+2026-05-29,ZAYNICH,,,Wockhardt: Indian-listed
+2024-04-26,XOLREMDI,XFOR,1,
+2024-12-18,ENSACOVE,,,Xcovery: private
+2021-03-22,ZEGALOGUE,ZEAL,1,
+2024-09-20,MIPLYFFA,ZVRA,0,Azstarys (2021) came first
+2015-04-29,KYBELLA,KYTH,1,Kythera at approval; acquired by Allergan Oct 2015
+2015-02-25,AVYCAZ,AGN,0,Actavis/Allergan at approval
+2015-05-27,VIBERZI,AGN,0,Actavis/Allergan at approval
+2015-09-17,VRAYLAR,AGN,0,Allergan (Forest) at approval
+2019-12-23,UBRELVY,AGN,0,Allergan at approval
+2018-08-10,ONPATTRO,ALNY,1,
+2023-02-28,SKYCLARYS,RETA,1,Reata at approval; acquired by Biogen 2023
+2023-08-04,ZURZUVAE,SAGE,0,Sage's NDA; Zulresso came first
+2017-08-01,IDHIFA,CELG,0,Celgene at approval
+2019-08-16,INREBIC,CELG,0,Celgene at approval
+2019-11-08,REBLOZYL,CELG,0,Celgene at approval (BMS closed 20 Nov 2019)
+2022-12-12,KRAZATI,MRTX,1,Mirati at approval; acquired by BMS 2024
+2015-06-22,KENGREAL,MDCO,0,The Medicines Company at approval
+2023-12-18,FILSUVEZ,,,Chiesi: private
+2017-03-27,ZEJULA,TSRO,0,Tesaro at approval; Varubi came first
+2021-06-01,BREXAFEMME,SCYX,1,Scynexis at approval
+2024-12-19,TRYNGOLZA,IONS,0,Ionis had earlier approvals (Vitravene 1998; Tegsedi via Akcea)
+2025-08-21,DAWNZERA,IONS,0,
+2026-09-03,ZANVASTRO,IONS,0,
+2021-07-20,BYLVAY,ALBO,1,Albireo at approval; acquired by Ipsen 2023
+2018-06-25,EPIDIOLEX,GWPH,1,GW Pharmaceuticals at approval; acquired by Jazz 2021
+2024-06-26,OHTUVAYRE,VRNA,1,Verona at approval; acquired by Merck 2025
+2016-06-01,NETSPOT,AAAP,1,Advanced Accelerator Applications at approval
+2020-02-27,NURTEC,BHVN,1,UNCERTAIN: old Biohaven acquired by Pfizer 2022; the ticker now belongs to a spin-off
+2021-07-16,REZUROCK,KDMN,1,Kadmon at approval; acquired by Sanofi 2021
+2018-07-20,TIBSOVO,AGIO,1,Agios at approval; sold to Servier 2021
+2024-08-06,VORANIGO,,,Servier: private
+2018-12-20,ASPARLAS,SHPG,0,Shire at approval
+2015-07-24,ODOMZO,NVS,0,Novartis at approval
+2020-08-26,WINLEVI,,,Cassiopea: Swiss-listed
+2018-03-20,ILUMYA,,,Sun Pharma: Indian-listed
+2024-07-25,LEQSELVI,,,Sun Pharma: Indian-listed
+2015-11-20,NINLARO,,,Takeda: OTC before its 2018 NYSE listing
+2017-04-28,ALUNBRIG,,,Takeda: OTC before its 2018 NYSE listing
+2018-12-14,MOTEGRITY,SHPG,0,Shire at approval
+2023-08-04,IZERVAY,,,Astellas closed the Iveric deal before approval: OTC
