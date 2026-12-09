@@ -92,6 +92,10 @@ These were open questions in draft v0. I adopted Claude's suggestions.
 - **Q6. Benchmark:** report both. (a) *Matched SPY trades*: $100 of SPY bought and sold on the same dates as each strategy trade. (b) *$500 SPY buy and hold* over the whole period.
 - **Q7. Account type:** plan for a **cash account**. No margin, no shorting, no pattern-day-trader limit, but sale proceeds can be reused only after they settle (T+1). Confirm the actual account type, and check the current FINRA pattern-day-trader rule, before Phase 5.
 
+### Data-use consents
+
+- **2026-12-09: Senate eFD statement accepted by me for personal research.** My words: *"I accept the Senate eFD statement for personal research."* The statement (5 U.S.C. app. § 105(c)) makes it unlawful to obtain or use financial disclosure reports for any unlawful purpose, any commercial purpose other than news media, credit ratings, or soliciting money. Penalty: up to $10,000. The scraper (`code/project/senate.py`) accepts it on my behalf for this project only.
+
 ## Pre-trade checklist (R15)
 
 Copy this for every trade, paper and live. It gets saved with the trade.
@@ -115,3 +119,4 @@ Rule checks:  R2 slot free? | R5 >= 2:1? | R6 daily limit OK? | R7 total stop OK
 |---|---|---|---|---|---|
 | 2026-12-09 | all | none | Draft v0 created from my brief | Step 0 setup | none |
 | 2026-12-09 | all | Draft v0 | Final v1: values confirmed; Q2–Q7 settled as in Decisions | My review of Step 0 | none |
+| 2026-12-09 | data use | Senate data not used | Senate eFD statement accepted for personal research | Include Senate trades in S1 | none |
