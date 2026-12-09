@@ -7,8 +7,8 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
-| 1. Research | 🔄 in progress (2026-12-09) | Network now open. Files in `research/2026-12-09-*.md` |
-| 2. Build and backtest | not started | Rules are final (v1, 2026-12-09) |
+| 1. Research | ✅ done 2026-12-09 | [Summary](research/2026-12-09-phase1-summary.md): 12 ideas scored; congressional buys don't beat SPY after the delay |
+| 2. Build and backtest | ⏳ next: waiting for approval of the strategy list | Proposed: S1 congress quick filers, S2 earnings-surprise drift, S3 sector momentum, S4 optional, SPY benchmark |
 | 3. Paper trading (4–8 weeks) | not started | |
 | 4. Choose a strategy | not started | Gate G2 |
 | 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
