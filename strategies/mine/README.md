@@ -10,12 +10,14 @@ The rest of `strategies/` is the course's library of 44 published strategies. My
 
 Shared rules for every backtest (fills, costs, how R1–R12 are simulated, verdict rules): [backtest-conventions.md](backtest-conventions.md).
 
+All four side by side, and the decision for Phase 3: [backtests/phase2-summary.md](../../backtests/phase2-summary.md).
+
 | # | Strategy | Status | Spec | Backtest |
 |---|---|---|---|---|
-| S1 | Congress quick filers | spec v1 (2026-12-09) | [S1-congress-quick-filers.md](S1-congress-quick-filers.md) | pending |
-| S2 | Earnings-surprise drift | spec v1 (2026-12-09) | [S2-earnings-surprise-drift.md](S2-earnings-surprise-drift.md) | pending |
-| S3 | Sector momentum | spec v1 (2026-12-09) | [S3-sector-momentum.md](S3-sector-momentum.md) | pending |
-| S4 | FDA first-approval basket | spec v1 (2026-12-09) | [S4-fda-first-approval.md](S4-fda-first-approval.md) | pending |
+| S1 | Congress quick filers | backtested: **does not beat SPY** | [S1-congress-quick-filers.md](S1-congress-quick-filers.md) | [2026-12-09](../../backtests/S1-congress-quick-filers/2026-12-09/summary.md) |
+| S2 | Earnings-surprise drift | backtested: **does not beat SPY** | [S2-earnings-surprise-drift.md](S2-earnings-surprise-drift.md) | [2026-12-09](../../backtests/S2-earnings-surprise-drift/2026-12-09/summary.md) |
+| S3 | Sector momentum | backtested: **does not beat SPY** | [S3-sector-momentum.md](S3-sector-momentum.md) | [2026-12-09](../../backtests/S3-sector-momentum/2026-12-09/summary.md) |
+| S4 | FDA first-approval basket | backtested: **fails** (too few trades, loses money) | [S4-fda-first-approval.md](S4-fda-first-approval.md) | [2026-12-09](../../backtests/S4-fda-first-approval/2026-12-09/summary.md) |
 | B | SPY benchmark: matched $100 trades + $500 buy-and-hold | spec v1 (2026-12-09) | [B-spy-benchmark.md](B-spy-benchmark.md) | with each strategy |
 
 ## Spec template

@@ -8,8 +8,8 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 |---|---|---|
 | 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
 | 1. Research | ✅ done 2026-12-09 | [Summary](research/2026-12-09-phase1-summary.md): 12 ideas scored; congressional buys don't beat SPY after the delay |
-| 2. Build and backtest | 🔄 in progress (approved 2026-12-09) | Specs written first: [strategies/mine/](strategies/mine/README.md). Simulator enforcing R1–R12: `code/project/tradesim.py` (15 unit tests). S3 done: **does not beat SPY** ([summary](backtests/S3-sector-momentum/2026-12-09/summary.md)). S1, S2, S4 running |
-| 3. Paper trading (4–8 weeks) | not started | |
+| 2. Build and backtest | ✅ done 2026-12-10, **awaiting my review** | [Phase 2 summary](backtests/phase2-summary.md): **none of S1–S4 beats SPY after costs**, so none qualifies for paper trading under the rule set in advance. Specs: [strategies/mine/](strategies/mine/README.md). Simulator enforcing R1–R12: `code/project/tradesim.py` (15 unit tests) |
+| 3. Paper trading (4–8 weeks) | not started | Waiting for my decision: options (a)–(d) at the end of the Phase 2 summary |
 | 4. Choose a strategy | not started | Gate G2 |
 | 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
 

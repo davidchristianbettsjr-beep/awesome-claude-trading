@@ -1,5 +1,7 @@
 # backtests/
 
+**Phase 2 results (2026-12-09):** [phase2-summary.md](phase2-summary.md). S1–S4 each have a dated folder below. None beats SPY after costs.
+
 One folder per run: `backtests/<strategy>/<YYYY-MM-DD>/`, containing:
 
 | File | What it is |
