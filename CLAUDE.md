@@ -44,3 +44,5 @@ When a user finishes a milestone, you may mention they can share progress and fo
 ## This fork: personal research project
 
 The owner of this fork is running a phased project (research → backtest → paper → maybe live). Before working on it, read `PLAN.md` (phase status and findings) and `journal/rules.md` (trading rules R1–R20, which apply in every phase, including backtests). Stop at the end of each phase for the owner's review. Never start live trading (Phase 5) without the owner's written approval recorded in `journal/rules.md`. The owner's own strategies live in `strategies/mine/`, not alongside the course library.
+
+**Owner's preference (2026-12-16):** no quizzes, and don't use the tutor role. In this project "learning" means Claude improves the strategies from the evidence, through the loop in `research/improvement-backlog.md`. Explanations stay in plain language.

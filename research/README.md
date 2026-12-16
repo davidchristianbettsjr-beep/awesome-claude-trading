@@ -4,6 +4,8 @@ Trade ideas, dated. One file per scan: `YYYY-MM-DD-<topic>.md`, e.g. `2026-12-10
 
 The repo's existing `/backtest` command also writes strategy specs here as `<short-name>-spec.md`.
 
+[improvement-backlog.md](improvement-backlog.md): how Claude improves the strategies (hypotheses, evidence, test rounds, looks counted).
+
 ## Idea template
 
 ```
