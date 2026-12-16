@@ -186,3 +186,68 @@ def test_matched_spy_and_equity():
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+# ---------------------------------------------------------------- strategy exits (S5) and section 6.6
+
+def flags(px, rows):
+    """Exit flags True at (day index, ticker) closes."""
+    f = pd.DataFrame(False, index=CAL, columns=px["Close"].columns)
+    for i, t in rows:
+        f.iloc[i, f.columns.get_loc(t)] = True
+    return f
+
+
+def run_x(px, s, fl, **kw):
+    return ts.simulate(s, px, ts.Config(**kw), CAL[0], CAL[-1], exit_flags=fl)
+
+
+def test_strategy_exit_fills_next_open_from_day_2():
+    px = flat()
+    t = run_x(px, sig([(25, "AAA", 0)]), flags(px, [(26, "AAA")])).trades.iloc[0]   # flag at entry-day close
+    assert t.exit_reason == "strategy" and t.exit_date == CAL[27] and t.hold_days == 2
+    assert t.exit_at_open and t.exit_px == 100
+
+
+def test_strategy_flag_before_entry_is_ignored():
+    px = flat()
+    t = run_x(px, sig([(25, "AAA", 0)]), flags(px, [(25, "AAA")])).trades.iloc[0]   # flag on the signal day
+    assert t.exit_reason == "time"
+
+
+def test_strategy_exit_limit_not_reached_keeps_position():
+    px = flat()
+    bar(px, "AAA", 28, o=97, h=97.5, l=96.5, c=97)          # opens below the 98 limit and never reaches it
+    t = run_x(px, sig([(25, "AAA", 0)]), flags(px, [(27, "AAA")])).trades.iloc[0]
+    assert t.exit_reason == "time"
+
+
+def test_strategy_exit_limit_filled_intraday():
+    px = flat()
+    bar(px, "AAA", 28, o=97, h=99, l=96.5, c=98.5)
+    t = run_x(px, sig([(25, "AAA", 0)]), flags(px, [(27, "AAA")])).trades.iloc[0]
+    assert t.exit_reason == "strategy" and t.exit_px == pytest.approx(98.0) and not t.exit_at_open
+
+
+def test_stop_comes_before_intraday_strategy_fill():
+    px = flat()
+    bar(px, "AAA", 28, o=97, h=99, l=91, c=95)               # touches both the 98 sell limit and the 92 stop
+    t = run_x(px, sig([(25, "AAA", 0)]), flags(px, [(27, "AAA")])).trades.iloc[0]
+    assert t.exit_reason == "stop" and t.exit_px == pytest.approx(92.0)
+
+
+def test_unconditional_spy_benchmark_and_timing_verdict():
+    px = flat()
+    g, k = 1.001, 1.0005                                       # SPY opens grow 0.1%/day; close = open x 1.0005
+    o = 300 * g ** np.arange(N)
+    px["Open"]["SPY"], px["Close"]["SPY"] = o, o * k
+    px["High"]["SPY"], px["Low"]["SPY"] = o * k, o
+    res = ts.simulate(sig([(25, "AAA", 0)]), px, ts.Config(bench_mode="timing"), CAL[0], CAL[-1])
+    tr = ts.add_unconditional(res.trades, px, CAL[0], CAL[-1])
+    t = tr.iloc[0]                                             # time exit: entry day 26, exit close of day 45
+    assert t.uncond_spy_pnl == pytest.approx(100 * (g ** 19 * k * 0.999 / 1.001 - 1))
+    assert t.excess_vs_uncond_spy == pytest.approx(t.pnl - t.uncond_spy_pnl)
+    m = ts.metrics(res, px)
+    assert m["excess vs uncond. SPY avg $ per trade"] == pytest.approx(t.excess_vs_uncond_spy)
+    assert "timing benchmark" in ts.verdict(m)
+    assert "excess vs uncond. SPY avg $ per trade" not in ts.metrics(run(px, sig([(25, "AAA", 0)])), px)

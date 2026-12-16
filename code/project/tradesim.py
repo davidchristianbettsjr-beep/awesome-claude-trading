@@ -13,6 +13,9 @@ Inputs:
            signal is computed after; entry is at the next open.
   regime   Series date -> "up"/"down"/"sideways" (market_regime.label_regime on SPY)
   earnings dict ticker -> sorted numpy datetime64 array of report dates, or None (R11 exempt)
+  exit_flags  optional boolean DataFrame (date x ticker): True at a close = the strategy's own
+           exit (e.g. S5's bounce). It becomes a sell limit at that close -2% for the next open
+           (conventions section 2); the earliest fill is day 2.
 
 Educational only. Not investment advice.
 """
@@ -51,6 +54,7 @@ class Config:
     blackout: int = 2             # R11: no entry if earnings on entry day or the next 2 trading days
     regime_filter: bool = False   # M1: no new entries when the regime is "down"
     entry_delay: int = 0          # robustness: shift every signal this many trading days later
+    bench_mode: str = "matched"   # "matched" (section 6.1) or "timing" (section 6.6: unconditional SPY)
 
 
 # Diagnostic only (what do the R6-R8 pauses cost or save?): never a selection variant.
@@ -89,7 +93,7 @@ def r10_ok(px: dict, cfg: Config) -> pd.DataFrame:
 
 def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
              regime: pd.Series | None = None, earnings: dict | None = None,
-             _pre: dict | None = None) -> Result:
+             _pre: dict | None = None, exit_flags: pd.DataFrame | None = None) -> Result:
     start, end = pd.Timestamp(start), pd.Timestamp(end)
     cal = px["Close"].index
     n = len(cal)
@@ -99,6 +103,10 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
     R10 = (pre.get("r10") if "r10" in pre else r10_ok(px, cfg)).to_numpy(bool)
     ATR = (pre.get("atr") if "atr" in pre else atr_pct(px, cfg.atr_n)).to_numpy(float)
     reg = regime.reindex(cal).to_numpy(object) if regime is not None else np.full(n, None, object)
+    X = None
+    if exit_flags is not None:
+        X = (exit_flags.reindex(index=cal, columns=px["Close"].columns)
+             .astype("boolean").fillna(False).to_numpy(bool))
 
     sig = signals[(signals.signal_date >= start) & (signals.signal_date <= end)].copy()
     sig["i"] = cal.searchsorted(sig.signal_date.values) + cfg.entry_delay   # non-trading day -> next trading day
@@ -160,12 +168,19 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
                         px_out, why = p["stop_px"], "stop"
                 else:
                     tgt_on = day_n >= cfg.min_hold
-                    if o <= p["stop_px"]:
+                    # strategy exit flagged at last night's close (never the signal day: i-1 >= entry_i)
+                    strat = X is not None and i - 1 >= p["entry_i"] and X[i - 1, c]
+                    lim = C[i - 1, c] * (1 - cfg.limit_pad) if strat else None
+                    if strat and o >= lim:
+                        px_out, why, at_open = o, "strategy", True
+                    elif o <= p["stop_px"]:
                         px_out, why, at_open = o, "stop (gap)", True
                     elif tgt_on and o >= p["target_px"]:
                         px_out, why, at_open = o, "target", True
-                    elif l <= p["stop_px"]:
+                    elif l <= p["stop_px"]:                   # stop before anything else intraday (cautious)
                         px_out, why = p["stop_px"], "stop"
+                    elif strat and h >= lim:
+                        px_out, why = lim, "strategy"
                     elif tgt_on and h >= p["target_px"]:
                         px_out, why = p["target_px"], "target"
                 if px_out is None and day_n >= cfg.hold:
@@ -272,6 +287,40 @@ def add_matched(trades: pd.DataFrame, px: dict, bench: str = "SPY", cost: float 
     return trades
 
 
+def add_unconditional(trades: pd.DataFrame, px: dict, start, end, bench: str = "SPY",
+                      cost: float = 0.001, stake: float = 100.0) -> pd.DataFrame:
+    """Conventions section 6.6 (timing strategies): for each trade, the average P/L of a $100
+    `bench` trade of the same length started at the open of EVERY trading day in [start, end].
+    Length m = sessions from entry day to exit day; the twin sells at the open m sessions later if
+    the trade exited at an open, otherwise at that day's close. Same costs as the trade."""
+    if trades.empty:
+        return trades
+    cal = px["Close"].index
+    O = px["Open"][bench].to_numpy(float)
+    C = px["Close"][bench].to_numpy(float)
+    i0 = int(cal.searchsorted(pd.Timestamp(start)))
+    i1 = int(cal.searchsorted(pd.Timestamp(end), side="right")) - 1
+    ei = cal.get_indexer(trades.entry_date)
+    xi = cal.get_indexer(trades.exit_date)
+    m = xi - ei
+    at_open = trades.exit_at_open.to_numpy(bool)
+    cache: dict = {}
+
+    def avg(k: int, opn: bool) -> float:
+        if (k, opn) not in cache:
+            d = np.arange(i0, min(i1, len(cal) - 1 - k) + 1)
+            out = (O[d + k] if opn else C[d + k]) / O[d] - 1
+            cache[(k, opn)] = float(np.nanmean(out)) if len(d) else float("nan")
+        return cache[(k, opn)]
+
+    u = np.array([avg(int(k), bool(o)) for k, o in zip(m, at_open)])
+    trades = trades.copy()
+    col = bench.lower()
+    trades[f"uncond_{col}_pnl"] = stake * ((1 + u) * (1 - cost) / (1 + cost) - 1)
+    trades[f"excess_vs_uncond_{col}"] = trades["pnl"] - trades[f"uncond_{col}_pnl"]
+    return trades
+
+
 def buy_and_hold(px: dict, start, end, bench="SPY", capital=500.0, cost=0.001) -> pd.Series:
     """Daily P/L path of $capital of `bench` bought at the first open >= start, held to end."""
     c = px["Close"][bench].loc[pd.Timestamp(start):pd.Timestamp(end)].dropna()
@@ -310,6 +359,9 @@ def metrics(res: Result, px: dict, capital: float = 500.0, bench: str = "SPY") -
         out.update({"SPY buy&hold $": bh.iloc[-1], "SPY buy&hold Sharpe": _sharpe(bh.diff().fillna(bh.iloc[0]), capital)})
         return out
     tr = add_matched(tr, px, bench, res.cfg.cost, res.cfg.stake)
+    timing = res.cfg.bench_mode == "timing"
+    if timing:
+        tr = add_unconditional(tr, px, res.start, end_bh, bench, res.cfg.cost, res.cfg.stake)
     years = len(dl) / 252
     wins, losses = tr.pnl[tr.pnl > 0], tr.pnl[tr.pnl <= 0]
     ex = tr[f"excess_vs_{bench.lower()}"]
@@ -329,6 +381,15 @@ def metrics(res: Result, px: dict, capital: float = 500.0, bench: str = "SPY") -
         "matched SPY avg $ per trade": tr[f"{bench.lower()}_pnl"].mean(),
         "excess vs SPY avg $ per trade": ex.mean(),
         "excess t-stat (naive)": ex.mean() / (ex.std() / math.sqrt(len(ex))) if len(ex) > 1 and ex.std() > 0 else float("nan"),
+    })
+    if timing:
+        ux = tr[f"excess_vs_uncond_{bench.lower()}"]
+        out.update({
+            "uncond. SPY same-length avg $ per trade": tr[f"uncond_{bench.lower()}_pnl"].mean(),
+            "excess vs uncond. SPY avg $ per trade": ux.mean(),
+            "excess vs uncond. SPY t-stat (naive)": ux.mean() / (ux.std() / math.sqrt(len(ux))) if len(ux) > 1 and ux.std() > 0 else float("nan"),
+        })
+    out.update({
         "SPY buy&hold $ (on $500)": bh.iloc[-1],
         "SPY buy&hold Sharpe": _sharpe(bh.diff().fillna(bh.iloc[0]), capital),
         "SPY buy&hold max drawdown $": _maxdd(bh),
@@ -342,12 +403,17 @@ def verdict(m: dict) -> str:
     """Conventions section 6, for one (strategy V1, test period) metrics dict."""
     if m.get("trades", 0) == 0:
         return "NO TRADES"
-    beats = m["excess vs SPY avg $ per trade"] > 0 and m["Sharpe (sleeve)"] > m["SPY buy&hold Sharpe"]
+    timing = "excess vs uncond. SPY avg $ per trade" in m        # section 6.6
+    ex = m["excess vs uncond. SPY avg $ per trade"] if timing else m["excess vs SPY avg $ per trade"]
+    tst = m["excess vs uncond. SPY t-stat (naive)"] if timing else m["excess t-stat (naive)"]
+    beats = ex > 0 and m["Sharpe (sleeve)"] > m["SPY buy&hold Sharpe"]
     txt = "BEATS SPY after costs" if beats else "DOES NOT BEAT SPY after costs"
-    if beats and m["excess t-stat (naive)"] >= 3:
+    if timing:
+        txt += " [timing benchmark, conventions 6.6]"
+    if beats and tst >= 3:
         txt += " (convincing: t >= 3)"
     elif beats:
-        txt += f" (not convincing: t = {m['excess t-stat (naive)']:.2f} < 3)"
+        txt += f" (not convincing: t = {tst:.2f} < 3)"
     if m["trades"] < 30:
         txt += "; TOO FEW TRADES TO JUDGE (< 30)"
     return txt
@@ -357,20 +423,27 @@ def regime_table(res: Result, px: dict) -> pd.DataFrame:
     tr = add_matched(res.trades, px, "SPY", res.cfg.cost, res.cfg.stake)
     if tr.empty:
         return pd.DataFrame()
+    timing = res.cfg.bench_mode == "timing"
+    if timing:
+        tr = add_unconditional(tr, px, res.start, min(res.end, px["Close"].index[-1]), "SPY", res.cfg.cost, res.cfg.stake)
     g = tr.assign(regime=tr.regime.fillna("unlabelled")).groupby("regime")
-    return pd.DataFrame({"trades": g.size(), "avg net $": g.pnl.mean(), "win rate %": 100 * g.pnl.apply(lambda s: (s > 0).mean()),
-                         "matched SPY avg $": g.spy_pnl.mean(), "excess avg $": g.excess_vs_spy.mean()}).round(2)
+    df = pd.DataFrame({"trades": g.size(), "avg net $": g.pnl.mean(), "win rate %": 100 * g.pnl.apply(lambda s: (s > 0).mean()),
+                       "matched SPY avg $": g.spy_pnl.mean(), "excess avg $": g.excess_vs_spy.mean()})
+    if timing:
+        df["uncond. SPY avg $"] = g.uncond_spy_pnl.mean()
+        df["excess vs uncond. SPY $"] = g.excess_vs_uncond_spy.mean()
+    return df.round(2)
 
 
 def run_variants(signals, px, periods: dict, regime, earnings=None, base: Config = Config(),
-                 variants=VARIANTS) -> dict:
+                 variants=VARIANTS, exit_flags: pd.DataFrame | None = None) -> dict:
     """{(variant, period): Result} for every variant and period, sharing precomputed R10/ATR."""
     pre = {"r10": r10_ok(px, base), "atr": atr_pct(px, base.atr_n)}
     out = {}
     for v, kw in variants.items():
         cfg = dataclasses.replace(base, **kw)
         for pname, (a, b) in periods.items():
-            out[(v, pname)] = simulate(signals, px, cfg, a, b, regime, earnings, _pre=pre)
+            out[(v, pname)] = simulate(signals, px, cfg, a, b, regime, earnings, _pre=pre, exit_flags=exit_flags)
     return out
 
 
@@ -446,7 +519,10 @@ def write_report(name: str, results: dict, px: dict, out_dir, header_md: str = "
     trs, eqs = [], {}
     for (v, p), r in results.items():
         if not r.trades.empty:
-            trs.append(add_matched(r.trades, px).assign(variant=v, period=p))
+            tr = add_matched(r.trades, px, "SPY", r.cfg.cost, r.cfg.stake)
+            if r.cfg.bench_mode == "timing":
+                tr = add_unconditional(tr, px, r.start, min(r.end, px["Close"].index[-1]), "SPY", r.cfg.cost, r.cfg.stake)
+            trs.append(tr.assign(variant=v, period=p))
         if not r.daily.empty:
             eqs[f"{v} {p}"] = r.daily.equity
     if trs:
