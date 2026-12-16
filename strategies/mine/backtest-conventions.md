@@ -111,3 +111,4 @@ For the build period and the test period separately, net of costs (with gross al
 |---|---|---|---|
 | 2026-12-09 | Conventions v1 written | Phase 2 start | No |
 | 2026-12-16 | §2: how a strategy exit decided at a close fills; §6.6: timing strategies judged against an unconditional same-length SPY trade | S5 needs a strategy exit; owner's decision 2 (Phase 1b) | No S5 result seen; S1–S4 results seen, but these changes don't apply to them |
+| 2026-12-16 | Simulator gets a paper ("live") mode for `paper.py`: positions stay open at the end of the data, and tonight's orders are returned. Backtests are unchanged: old and new code give identical trades, equity, skips and rule events on all 16 S3 and S5 runs | Practice paper run of S5 | Not a rule change |

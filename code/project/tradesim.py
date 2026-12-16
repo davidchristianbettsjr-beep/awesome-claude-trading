@@ -55,6 +55,8 @@ class Config:
     regime_filter: bool = False   # M1: no new entries when the regime is "down"
     entry_delay: int = 0          # robustness: shift every signal this many trading days later
     bench_mode: str = "matched"   # "matched" (section 6.1) or "timing" (section 6.6: unconditional SPY)
+    live: bool = False            # paper trading: keep positions open at the end of the data and
+                                  # place orders for the next session (Result.next_orders / next_exits)
 
 
 # Diagnostic only (what do the R6-R8 pauses cost or save?): never a selection variant.
@@ -77,6 +79,10 @@ class Result:
     start: pd.Timestamp
     end: pd.Timestamp
     cfg: Config
+    log: list = dataclasses.field(default_factory=list)             # dated entries, exits, skips, rule events
+    open_positions: list = dataclasses.field(default_factory=list)  # live mode: still open after the last bar
+    next_orders: list = dataclasses.field(default_factory=list)     # live mode: buys for the next open
+    next_exits: list = dataclasses.field(default_factory=list)      # live mode: strategy sells for the next open
 
 
 def atr_pct(px: dict, n: int = 14) -> pd.DataFrame:
@@ -110,7 +116,7 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
 
     sig = signals[(signals.signal_date >= start) & (signals.signal_date <= end)].copy()
     sig["i"] = cal.searchsorted(sig.signal_date.values) + cfg.entry_delay   # non-trading day -> next trading day
-    sig = sig[sig.i < n - 1].sort_values(["i", "priority", "ticker"])
+    sig = sig[sig.i < (n if cfg.live else n - 1)].sort_values(["i", "priority", "ticker"])   # live: last night's signals too
     extra = [c for c in sig.columns if c not in ("i", "signal_date", "ticker", "priority")]
     by_i = {i: g for i, g in sig.groupby("i")}
 
@@ -126,6 +132,16 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
     prev_eq = 0.0
     r7_ref = 0.0
     streak = 0
+    log: list[dict] = []
+    i = i0
+
+    def skip(why, tk=None):
+        skips[why] += 1
+        log.append({"date": cal[min(i, n - 1)], "kind": "skip", "ticker": tk, "detail": why})
+
+    def event(name, tk=None):
+        events[name] += 1
+        log.append({"date": cal[i], "kind": "rule event", "ticker": tk, "detail": name})
 
     def block(i, k, why):
         for j in range(i, i + k):
@@ -139,13 +155,13 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
         for od in pending.pop(i, []):
             c = od["col"]; o, h, l = O[i, c], H[i, c], L[i, c]
             if not (o > 0):
-                skips["no price data"] += 1; continue
+                skip("no price data", od["ticker"]); continue
             if o <= od["limit"]:
                 fill = o
             elif l <= od["limit"]:
                 fill = od["limit"]
             else:
-                skips["gapped past limit"] += 1; continue
+                skip("gapped past limit", od["ticker"]); continue
             a = od["atr"]
             if cfg.exits == "atr" and a > 0:
                 sp, tp = min(cfg.atr_stop * a, cfg.stop), cfg.atr_target * a
@@ -155,6 +171,7 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
             open_pos.append({**od, "entry_i": i, "fill": fill, "shares": cfg.stake / buy,
                              "shares_g": cfg.stake / fill, "stop_px": fill * (1 - sp),
                              "target_px": fill * (1 + tp), "last": fill})
+            log.append({"date": d, "kind": "entry", "ticker": od["ticker"], "detail": f"bought at {fill:.4f}"})
         # 2. exits
         closed_today = []
         still = []
@@ -188,7 +205,7 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
                 p["last"] = cl
             elif day_n >= cfg.hold:                       # no bar today (halt / delisted): last known close
                 px_out, why = p["last"], "time (no data)"
-            if px_out is None and i == n - 1:
+            if px_out is None and i == n - 1 and not cfg.live:
                 px_out, why = p["last"], "end of data (still open)"
             if px_out is None:
                 still.append(p); continue
@@ -203,8 +220,9 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
                  "ret_pct": 100 * pnl / cfg.stake, "regime": p["regime"]}
             t.update({k: p["extra"][k] for k in extra})
             trades.append(t); closed_today.append(t)
+            log.append({"date": d, "kind": "exit", "ticker": p["ticker"], "detail": f"{why} at {px_out:.4f}, P/L {pnl:+.2f}"})
             if day_n == 1:
-                events["stopped out on entry day (R13 day trade in a margin account)"] += 1
+                event("stopped out on entry day (R13 day trade in a margin account)", p["ticker"])
         open_pos = still
         # 3. mark to market at the close; rule states
         open_pnl = sum(p["shares"] * p["last"] - cfg.stake for p in open_pos)
@@ -215,20 +233,29 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
         daily.append({"date": d, "equity": eq, "equity_gross": realized_g + open_pnl_g,
                       "day_pnl": day_pnl, "deployed": cfg.stake * len(open_pos), "n_open": len(open_pos)})
         if day_pnl <= cfg.daily_loss:
-            events["R6 daily loss limit"] += 1; block(i + 1, 1, "R6")
+            event("R6 daily loss limit"); block(i + 1, 1, "R6")
         if eq - r7_ref <= cfg.total_stop:
-            events["R7 total stop -> review"] += 1; block(i + 1, cfg.r7_pause, "R7"); r7_ref = eq
+            event("R7 total stop -> review"); block(i + 1, cfg.r7_pause, "R7"); r7_ref = eq
         for t in closed_today:
             streak = streak + 1 if t["pnl"] < 0 else 0
             if streak >= cfg.streak:
-                events["R8 3 losses in a row -> review"] += 1; block(i + 1, cfg.r8_pause, "R8"); streak = 0
+                event("R8 3 losses in a row -> review"); block(i + 1, cfg.r8_pause, "R8"); streak = 0
+        if X is not None:                              # strategy-exit flags tonight -> sell limits for tomorrow
+            for p in open_pos:
+                if X[i, p["col"]]:
+                    log.append({"date": d, "kind": "exit order", "ticker": p["ticker"],
+                                "detail": f"sell limit {C[i, p['col']] * (1 - cfg.limit_pad):.4f} for the next open"})
         # 4. tonight's signals -> orders for tomorrow's open
         g = by_i.get(i)
-        if g is None or i + 1 >= n:
+        if g is None or (i + 1 >= n and not cfg.live):
             continue
         ei = i + 1
         held = {p["ticker"] for p in open_pos}
-        win_hi = cal[min(ei + cfg.blackout, n - 1)]
+        if ei < n:
+            win_lo, win_hi = cal[ei], cal[min(ei + cfg.blackout, n - 1)]
+        else:                                          # live mode: tomorrow is not in the data yet
+            win_lo = cal[-1] + pd.offsets.BDay(1)
+            win_hi = cal[-1] + pd.offsets.BDay(1 + cfg.blackout)
         cands, seen = [], set()
         for r in g.itertuples(index=False):
             tk = r.ticker
@@ -237,29 +264,47 @@ def simulate(signals: pd.DataFrame, px: dict, cfg: Config, start, end,
             seen.add(tk)
             c = cols.get(tk)
             if c is None or not (C[i, c] > 0):
-                skips["no price data"] += 1
+                skip("no price data", tk)
             elif tk in held:
-                skips["already held (R9/no duplicates)"] += 1
+                skip("already held (R9/no duplicates)", tk)
             elif cfg.regime_filter and reg[i] == "down":
-                skips["regime filter (down market)"] += 1
+                skip("regime filter (down market)", tk)
             elif not R10[i, c]:
-                skips["R10 liquidity"] += 1
-            elif earnings is not None and _in_blackout(earnings.get(tk), cal[ei], win_hi):
-                skips["R11 earnings blackout"] += 1
+                skip("R10 liquidity", tk)
+            elif earnings is not None and _in_blackout(earnings.get(tk), win_lo, win_hi):
+                skip("R11 earnings blackout", tk)
             elif ei in blocked:
-                skips[f"paused ({blocked[ei]})"] += 1
+                skip(f"paused ({blocked[ei]})", tk)
             else:
                 cands.append((tk, c, r))
         free = cfg.slots - len(open_pos)
         for k, (tk, c, r) in enumerate(cands):
             if k >= free:
-                skips["no free slot (R2)"] += 1; continue
+                skip("no free slot (R2)", tk); continue
             pending.setdefault(ei, []).append({
                 "ticker": tk, "col": c, "signal_date": cal[i], "limit": C[i, c] * (1 + cfg.limit_pad),
                 "atr": ATR[i, c], "regime": reg[i], "extra": {k2: getattr(r, k2) for k2 in extra}})
+            log.append({"date": d, "kind": "order", "ticker": tk,
+                        "detail": f"buy limit {C[i, c] * (1 + cfg.limit_pad):.4f} for the next open"})
     tr = pd.DataFrame(trades)
     dl = pd.DataFrame(daily).set_index("date") if daily else pd.DataFrame()
-    return Result(tr, dl, skips, events, start, end, cfg)
+    res = Result(tr, dl, skips, events, start, end, cfg, log=log)
+    if cfg.live:
+        last = n - 1
+        for p in open_pos:
+            res.open_positions.append({
+                "ticker": p["ticker"], "signal_date": p["signal_date"], "entry_date": cal[p["entry_i"]],
+                "entry_px": p["fill"], "shares": p["shares"], "stop_px": p["stop_px"], "target_px": p["target_px"],
+                "day_n": last - p["entry_i"] + 1, "last_close": p["last"], "regime": p["regime"],
+                "open_pnl": p["shares"] * p["last"] - cfg.stake, **p["extra"]})
+            c = p["col"]
+            if X is not None and last >= p["entry_i"] and X[last, c]:
+                res.next_exits.append({"ticker": p["ticker"], "limit": C[last, c] * (1 - cfg.limit_pad),
+                                       "reason": "strategy exit (flag at last close)"})
+        for od in pending.get(n, []):
+            res.next_orders.append({"ticker": od["ticker"], "signal_date": od["signal_date"], "limit": od["limit"],
+                                    "atr": od["atr"], "regime": od["regime"], **od["extra"]})
+    return res
 
 
 def _in_blackout(dates, lo, hi) -> bool:

@@ -28,8 +28,8 @@ PERIODS = {"build": ("2000-01-01", "2013-12-31"), "test": ("2014-01-01", "2026-1
 BASE = ts.Config(bench_mode="timing")
 
 
-def load():
-    px = load_ohlcv(ETFS, start="1993-01-01")
+def load(max_age_hours: float = 12.0):
+    px = load_ohlcv(ETFS, start="1993-01-01", max_age_hours=max_age_hours)
     missing = [t for t in ETFS if t not in px["Close"] or px["Close"][t].dropna().empty]
     if missing:
         raise SystemExit(f"No price data for {missing}: re-run when the download works.")

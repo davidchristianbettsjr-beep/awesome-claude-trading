@@ -251,3 +251,53 @@ def test_unconditional_spy_benchmark_and_timing_verdict():
     assert m["excess vs uncond. SPY avg $ per trade"] == pytest.approx(t.excess_vs_uncond_spy)
     assert "timing benchmark" in ts.verdict(m)
     assert "excess vs uncond. SPY avg $ per trade" not in ts.metrics(run(px, sig([(25, "AAA", 0)])), px)
+
+
+# ---------------------------------------------------------------- live (paper) mode
+
+def test_live_mode_keeps_positions_open_and_orders_tomorrow():
+    px = flat(("AAA", "BBB"))
+    s = sig([(N - 4, "AAA", 0), (N - 1, "BBB", 0)])                 # BBB signals on the last bar
+    r = ts.simulate(s, px, ts.Config(live=True), CAL[0], CAL[-1])
+    assert r.trades.empty                                              # nothing force-closed
+    assert [p["ticker"] for p in r.open_positions] == ["AAA"]
+    p = r.open_positions[0]
+    assert p["entry_date"] == CAL[N - 3] and p["day_n"] == 3
+    assert p["stop_px"] == pytest.approx(92.0) and p["target_px"] == pytest.approx(116.0)
+    assert [o["ticker"] for o in r.next_orders] == ["BBB"]
+    assert r.next_orders[0]["limit"] == pytest.approx(102.0)
+    kinds = [(e["kind"], e["ticker"]) for e in r.log]
+    assert ("entry", "AAA") in kinds
+
+
+def test_live_mode_matches_backtest_until_the_last_bar():
+    """Same trades as a normal backtest for everything closed before the end of the data."""
+    px = flat(("AAA", "BBB"))
+    for i in range(30, 35):
+        bar(px, "AAA", i, h=101, l=99, c=100.5)
+    s = sig([(22, "AAA", 0), (24, "BBB", 0), (45, "AAA", 0)])          # (R10 needs 20 days of volume first)
+    a = ts.simulate(s, px, ts.Config(), CAL[0], CAL[-1]).trades
+    b = ts.simulate(s, px, ts.Config(live=True), CAL[0], CAL[-1]).trades
+    assert len(a) == 3 and len(b) == 2
+    a = a[a.exit_reason != "end of data (still open)"]
+    pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
+
+
+def test_live_mode_reports_strategy_exit_for_tomorrow():
+    px = flat()
+    flags = pd.DataFrame(False, index=CAL, columns=["AAA", "SPY"])
+    flags.iloc[N - 1, 0] = True                                        # bounce flag at the last close
+    r = ts.simulate(sig([(N - 5, "AAA", 0)]), px, ts.Config(live=True), CAL[0], CAL[-1], exit_flags=flags)
+    assert [e["ticker"] for e in r.next_exits] == ["AAA"]
+    assert r.next_exits[0]["limit"] == pytest.approx(98.0)
+
+
+def test_live_mode_pause_blocks_tomorrows_order():
+    px = flat(("AAA", "BBB", "CCC", "DDD"))
+    for t in ("AAA", "BBB", "CCC"):                                   # three positions drop 9% on the last day
+        bar(px, t, N - 1, l=91, c=91)
+    s = sig([(N - 5, "AAA", 0), (N - 5, "BBB", 1), (N - 5, "CCC", 2), (N - 1, "DDD", 0)])
+    r = ts.simulate(s, px, ts.Config(live=True), CAL[0], CAL[-1])
+    assert r.events["R6 daily loss limit"] == 1
+    assert r.next_orders == []
+    assert any(e["kind"] == "skip" and e["ticker"] == "DDD" and "R6" in e["detail"] for e in r.log)

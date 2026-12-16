@@ -8,10 +8,10 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 |---|---|---|
 | 0. Repo review and setup | ✅ done 2026-12-09 | Findings below; rules drafted in [journal/rules.md](journal/rules.md) |
 | 1. Research | ✅ done 2026-12-09 | [Summary](research/2026-12-09-phase1-summary.md): 12 ideas scored; congressional buys don't beat SPY after the delay |
-| 2. Build and backtest | ✅ done 2026-12-10 (reviewed: I chose option a) | [Phase 2 summary](backtests/phase2-summary.md): **none of S1–S4 beats SPY after costs**, so none qualifies for paper trading under the rule set in advance. Specs: [strategies/mine/](strategies/mine/README.md). Simulator enforcing R1–R12: `code/project/tradesim.py` (15 unit tests) |
+| 2. Build and backtest | ✅ done 2026-12-10 (reviewed: I chose option a) | [Phase 2 summary](backtests/phase2-summary.md): **none of S1–S4 beats SPY after costs**, so none qualifies for paper trading under the rule set in advance. Specs: [strategies/mine/](strategies/mine/README.md). Simulator enforcing R1–R12: `code/project/tradesim.py` (unit tests: `test_tradesim.py`) |
 | 1b. Research, round 2 | ✅ done 2026-12-10 (reviewed 2026-12-16: S5 approved, S6 skipped, G2 kept) | [Phase 1b summary](research/2026-12-10-phase1b-summary.md): no returns looked at. Proposes S5 (ETF pullbacks) and S6 (insider buying, needs SEC data OK). TradingAgents fork reviewed ([review](research/2026-12-10-tradingagents-review.md)) and wired in as a helper, not a strategy. 5 decisions for me |
 | 2b. Specs and backtests for new ideas | ✅ done 2026-12-16, **awaiting my review** | S5 ETF pullback ([spec](strategies/mine/S5-etf-pullback.md), [summary](backtests/S5-etf-pullback/2026-12-16/summary.md)): **does not beat SPY**. Its small gross edge is used up by costs, and even with zero costs its test Sharpe (0.50) is below SPY's (0.66). Still no strategy qualifies for paper trading |
-| 3. Paper trading (4–8 weeks) | 🔄 **practice run** of S5, 15 Dec 2026 – 12 Feb 2027 | S5 failed its backtest, so this run **can't count toward G2**. Purpose: build and test the paper process ([declaration](journal/rules.md#practice-paper-run-s5-declared-2026-12-16-before-its-first-signal-was-computed)) |
+| 3. Paper trading (4–8 weeks) | 🔄 **practice run** of S5, 15 Dec 2026 – 12 Feb 2027 | S5 failed its backtest, so this run **can't count toward G2**. Purpose: build and test the paper process ([declaration](journal/rules.md#practice-paper-run-s5-declared-2026-12-16-before-its-first-signal-was-computed)). Runner: `code/project/paper.py` after each close (scheduled on weekdays). Results: [journal/paper/](journal/README.md#paper-run-files-journalpaper), [reports/](reports/README.md), `reports/dashboard.html` |
 | 4. Choose a strategy | not started | Gate G2 |
 | 5. Live trading | 🔒 locked | Only after my written approval (R17), recorded in `journal/rules.md` |
 
@@ -25,7 +25,7 @@ A personal, phased project built on top of the awesome-claude-trading course. **
 | [journal/](journal/README.md) | `rules.md`, `trades.csv`, `lessons.md` (later `tax-ledger.csv`) |
 | [reports/](reports/README.md) | Weekly reports, monthly reviews, `dashboard.html` |
 | [code/](code/README.md) | The course engine `qtlib.py` plus 13 example scripts |
-| `code/project/` | My project code: data loader (OHLCV, cached), market regime, congress trades (House + Senate), earnings calendar, innovation APIs, trade simulator, one backtest script per strategy. `code/project/tradingagents/`: runner and skills for my TradingAgents fork |
+| `code/project/` | My project code: data loader (OHLCV, cached), market regime, congress trades (House + Senate), earnings calendar, innovation APIs, trade simulator, one backtest script per strategy, the paper runner (`paper.py`, `paper_dashboard.py`). `code/project/tradingagents/`: runner and skills for my TradingAgents fork |
 | `data/` | Downloaded raw data and caches. **Git-ignored**: rebuilt by the scripts, never committed |
 
 ## Step 0 findings (2026-12-09)
