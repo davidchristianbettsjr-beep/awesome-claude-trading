@@ -106,6 +106,22 @@ My answers to the five Phase 1b questions:
 4. **Tauric API key: later.** TradingAgents stays unused until I sign up.
 5. **G2 kept as written.** A strategy must beat the benchmark in both the backtest and paper trading. An AI-agent method can't have an honest backtest, so it can't qualify; TradingAgents is a research helper only.
 
+## Practice paper run: S5 (declared 2026-12-16, before its first signal was computed)
+
+My choice after Phase 2b: *"Practice paper run"*.
+
+- **What it is:** S5 V1 exactly as in [strategies/mine/S5-etf-pullback.md](../strategies/mine/S5-etf-pullback.md), on paper, in its own $500 sleeve with 5 slots (Q3).
+  - The first signal evening is the close of **Tue 15 Dec 2026**, so the first possible fills are at the open of Wed 16 Dec.
+  - The last evening that can produce a new entry is **Fri 12 Feb 2027**. Positions open then run to their normal exits.
+- **It can never count toward G2.** S5 already failed the backtest half of G2 (it does not beat SPY after costs). However good or bad the paper results look, they don't make S5 eligible for live trading.
+- **Purpose:** to practise and test the process before any strategy passes. That means the daily after-close run, the R15 checklist for every entry, the journal, post-mortems, reviews, weekly and monthly reports, and the dashboard.
+- **Control:** $500 of SPY bought at the open of Wed 16 Dec 2026 and held, with the same 10 bps cost per side.
+- **Rules:** R1–R16 apply exactly as in the backtest. The same code (`code/project/tradesim.py`) runs paper and backtest, through `code/project/paper.py`.
+  - Fills are simulated at the official open, as in the backtest.
+  - A day processed late (e.g. after a missed run) uses only data up to that evening's close, and the run log marks it as late.
+- **R16 note:** S5 holds positions for about 4 days and is rarely flat, so "never change rules during an open trade" means any rule change waits for a flat evening or the end of the run.
+- **No real money, no broker connection.** Phase 5 stays locked.
+
 ## Pre-trade checklist (R15)
 
 Copy this for every trade, paper and live. It gets saved with the trade.
@@ -131,3 +147,4 @@ Rule checks:  R2 slot free? | R5 >= 2:1? | R6 daily limit OK? | R7 total stop OK
 | 2026-12-09 | all | Draft v0 | Final v1: values confirmed; Q2–Q7 settled as in Decisions | My review of Step 0 | none |
 | 2026-12-09 | data use | Senate data not used | Senate eFD statement accepted for personal research | Include Senate trades in S1 | none |
 | 2026-12-16 | R5 | "potential gain ≥ 2× potential loss" (open to two readings) | Clarified, value unchanged: the target vs the stop at entry | Phase 1b decision 1 | none |
+| 2026-12-16 | Phase 3 | no paper trading | Practice paper run of S5 declared (above); it cannot count toward G2 | My choice after Phase 2b | none |
