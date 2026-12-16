@@ -13,7 +13,7 @@
 5. **The bar.**
    - To get its own paper run, a change must beat the current version AND SPY on the untouched data ([conventions §6](../strategies/mine/backtest-conventions.md); t ≥ 3 for "convincing").
    - G2 is unchanged: live trading still needs ≥ 30 paper trades that beat the benchmark.
-6. **Most ideas should fail.** Killing weak ideas quickly is part of improving. About 59 looks at the data so far have produced no strategy that beats SPY, so the bar for "real" is high.
+6. **Most ideas should fail.** Killing weak ideas quickly is part of improving. About 62 looks at the data so far have produced no strategy that beats SPY, so the bar for "real" is high.
 
 Looks at the data so far: **about 62** (S1–S5: 59; round 1: 3). Each round adds its own count here.
 
