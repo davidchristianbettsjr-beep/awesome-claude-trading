@@ -1,6 +1,6 @@
 <sub>[My strategies](README.md)</sub>
 
-# Backtest conventions (shared by S1–S4 and B)
+# Backtest conventions (shared by S1–S5 and B)
 
 **Written 2026-12-09, before any Phase 2 backtest was run.** These are the decisions every strategy spec refers to. Changing one after seeing results is a new variant: it goes in the change list at the bottom with the date.
 
@@ -24,7 +24,7 @@
 | Target (R4) | +16% from the entry fill, checked from day 2 (R12 minimum hold). If a day opens at or above the target, it fills at the open; otherwise, if the high touches it, at the target. |
 | Stop and target on the same day | Assume the **stop** came first (the cautious choice: daily bars don't show the order). |
 | Time exit (R12) | Close of day 20. |
-| Strategy exits | Only where a spec defines one, from day 2. |
+| Strategy exits | Only where a spec defines one, from day 2. An exit decided at a close (e.g. S5's bounce) is a **sell limit at that close −2%** for the next open. It fills at the open if the open is at or above the limit, at the limit if the day's high reaches it, and otherwise not at all, so the position stays open with its stop, target and time exit. The earliest fill is day 2. *(Added 2026-12-16 for S5, before any S5 result.)* |
 | Prices | Yahoo daily bars, split- and dividend-adjusted, so profits include dividends. |
 
 **ATR exit variant (Q5).** ATR = the average of the last 14 daily true ranges at the signal-day close, as a percentage of that close. The stop sits 2 × ATR below the entry fill, but never more than 8% below. The target sits 4 × ATR above the entry fill. R5 (gain ≥ 2× loss) holds automatically. The target can be below +16%: that's allowed because Q5 made this exit the strategy's own (R4's "unless").
@@ -93,6 +93,11 @@ For the build period and the test period separately, net of costs (with gross al
    - They are ranked by the test-period t-stat.
    - A non-headline variant can be proposed only if it beat SPY in **both** periods, and it is flagged as chosen after seeing results.
    - If fewer than 2 qualify, the summary says so and you decide.
+6. **Timing strategies** *(added 2026-12-16, before any S5 result; owner's decision 2 in Phase 1b)*. Some strategies' edge is *when* to own broad ETFs rather than *which* ones (S5). For them:
+   - (a) compares each trade with an **unconditional SPY trade of the same length**. That is the average P/L of $100 of SPY bought at the open of every trading day in the same period and sold after the same number of sessions (at the open if the trade exited at an open, otherwise at the close), with the same costs.
+   - The t-stat in 2. uses each trade's P/L minus that benchmark.
+   - (b), the Sharpe vs $500 SPY buy-and-hold, is unchanged.
+   - Matched SPY trades are still reported, for information. They would cancel most of a timing edge, because SPY dips and bounces on the same days.
 
 ## 7. Overfitting flags (per strategy)
 
@@ -105,3 +110,4 @@ For the build period and the test period separately, net of costs (with gross al
 | Date | Change | Why | Seen results first? |
 |---|---|---|---|
 | 2026-12-09 | Conventions v1 written | Phase 2 start | No |
+| 2026-12-16 | §2: how a strategy exit decided at a close fills; §6.6: timing strategies judged against an unconditional same-length SPY trade | S5 needs a strategy exit; owner's decision 2 (Phase 1b) | No S5 result seen; S1–S4 results seen, but these changes don't apply to them |

@@ -96,6 +96,16 @@ These were open questions in draft v0. I adopted Claude's suggestions.
 
 - **2026-12-09: Senate eFD statement accepted by me for personal research.** My words: *"I accept the Senate eFD statement for personal research."* The statement (5 U.S.C. app. § 105(c)) makes it unlawful to obtain or use financial disclosure reports for any unlawful purpose, any commercial purpose other than news media, credit ratings, or soliciting money. Penalty: up to $10,000. The scraper (`code/project/senate.py`) accepts it on my behalf for this project only.
 
+## Decisions (2026-12-16, after Phase 1b)
+
+My answers to the five Phase 1b questions:
+
+1. **R5 means the target vs the stop at entry.** "Potential gain ≥ 2× potential loss" compares the trade's target with its stop when the trade is opened. It is not about the average realised win vs loss.
+2. **Timing strategies** (S5) are judged against an unconditional SPY trade of the same length, plus the usual Sharpe test (conventions §6.6).
+3. **S6 (insider buying) skipped.** No contact email is sent to the SEC.
+4. **Tauric API key: later.** TradingAgents stays unused until I sign up.
+5. **G2 kept as written.** A strategy must beat the benchmark in both the backtest and paper trading. An AI-agent method can't have an honest backtest, so it can't qualify; TradingAgents is a research helper only.
+
 ## Pre-trade checklist (R15)
 
 Copy this for every trade, paper and live. It gets saved with the trade.
@@ -120,3 +130,4 @@ Rule checks:  R2 slot free? | R5 >= 2:1? | R6 daily limit OK? | R7 total stop OK
 | 2026-12-09 | all | none | Draft v0 created from my brief | Step 0 setup | none |
 | 2026-12-09 | all | Draft v0 | Final v1: values confirmed; Q2–Q7 settled as in Decisions | My review of Step 0 | none |
 | 2026-12-09 | data use | Senate data not used | Senate eFD statement accepted for personal research | Include Senate trades in S1 | none |
+| 2026-12-16 | R5 | "potential gain ≥ 2× potential loss" (open to two readings) | Clarified, value unchanged: the target vs the stop at entry | Phase 1b decision 1 | none |

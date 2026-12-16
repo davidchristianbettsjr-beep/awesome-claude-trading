@@ -95,6 +95,10 @@ What this tells us:
 
 Phase 2's rule observations (R7 counting from the start, R8 with batch exits, R10 share volume) are still waiting for your first monthly review.
 
+## Your decisions (2026-12-16)
+
+R5 = target vs stop at entry · timing strategies judged against an unconditional same-length SPY trade · S6 skipped · Tauric key later · G2 kept. Recorded in [journal/rules.md](../journal/rules.md). **S5 goes to Phase 2b:** [spec](../strategies/mine/S5-etf-pullback.md).
+
 ## Looks at the data in this round
 
 - **Zero looks at returns.**
