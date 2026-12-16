@@ -1,0 +1,264 @@
+{
+ "rule": "(written before running it; see research/2026-12-16-round1-plan.md):\n  1. Start from every ETF in the public Nasdaq symbol directories (nasdaqlisted.txt, otherlisted.txt:\n     ETF flag = Y, not a test issue). These list ETFs trading TODAY (survivorship: see the plan).\n  2. Drop leveraged, inverse and volatility products and ETNs (by issuer and name), and S5's 21 ETFs.\n  3. Keep ETFs that already traded on 30 Dec 2011, so there is a 200-day average before 2014.\n  4. Rank by average daily dollar volume in 2013, a liquidity measure known when the test period\n     (2014 onward) begins.\n  5. Walk down that ranking. Skip any ETF whose daily returns move almost in lockstep\n     (correlation > 0.95, 2024-2025) with one of S5's 21 or with an ETF already chosen: a near-copy\n     (e.g. VOO vs SPY) adds no new information. Stop at 30.",
+ "candidates": 4966,
+ "launched_by_2011": 321,
+ "chosen": [
+  {
+   "rank_2013_dollar_volume": 1,
+   "ticker": "GDX",
+   "name": "VanEck Gold Miners ETF",
+   "dollar_vol_2013_musd": 744.0
+  },
+  {
+   "rank_2013_dollar_volume": 2,
+   "ticker": "FXI",
+   "name": "iShares China Large-Cap ETF",
+   "dollar_vol_2013_musd": 499.4
+  },
+  {
+   "rank_2013_dollar_volume": 3,
+   "ticker": "EWZ",
+   "name": "iShares MSCI Brazil ETF",
+   "dollar_vol_2013_musd": 391.8
+  },
+  {
+   "rank_2013_dollar_volume": 4,
+   "ticker": "EWJ",
+   "name": "iShares MSCI Japan Index Fund",
+   "dollar_vol_2013_musd": 342.9
+  },
+  {
+   "rank_2013_dollar_volume": 5,
+   "ticker": "DXJ",
+   "name": "WisdomTree Japan Hedged Equity Fund",
+   "dollar_vol_2013_musd": 165.4
+  },
+  {
+   "rank_2013_dollar_volume": 7,
+   "ticker": "EWW",
+   "name": "iShares MSCI Mexico ETF",
+   "dollar_vol_2013_musd": 155.6
+  },
+  {
+   "rank_2013_dollar_volume": 8,
+   "ticker": "IBB",
+   "name": "iShares Biotechnology ETF",
+   "dollar_vol_2013_musd": 130.3
+  },
+  {
+   "rank_2013_dollar_volume": 9,
+   "ticker": "EWY",
+   "name": "iShares MSCI South Korea ETF",
+   "dollar_vol_2013_musd": 108.8
+  },
+  {
+   "rank_2013_dollar_volume": 13,
+   "ticker": "SHY",
+   "name": "iShares 1-3 Year Treasury Bond ETF",
+   "dollar_vol_2013_musd": 71.5
+  },
+  {
+   "rank_2013_dollar_volume": 14,
+   "ticker": "EZU",
+   "name": "iShares MSCI Eurozone ETF",
+   "dollar_vol_2013_musd": 71.3
+  },
+  {
+   "rank_2013_dollar_volume": 15,
+   "ticker": "FXE",
+   "name": "Invesco CurrencyShares Euro Currency Trust",
+   "dollar_vol_2013_musd": 67.6
+  },
+  {
+   "rank_2013_dollar_volume": 18,
+   "ticker": "EPI",
+   "name": "WisdomTree India Earnings Fund",
+   "dollar_vol_2013_musd": 55.2
+  },
+  {
+   "rank_2013_dollar_volume": 19,
+   "ticker": "EMB",
+   "name": "iShares J.P. Morgan USD Emerging Markets Bond ETF",
+   "dollar_vol_2013_musd": 51.9
+  },
+  {
+   "rank_2013_dollar_volume": 20,
+   "ticker": "IGSB",
+   "name": "iShares 1-5 Year Investment Grade Corporate Bond ETF",
+   "dollar_vol_2013_musd": 49.8
+  },
+  {
+   "rank_2013_dollar_volume": 21,
+   "ticker": "SMH",
+   "name": "VanEck Semiconductor ETF",
+   "dollar_vol_2013_musd": 49.7
+  },
+  {
+   "rank_2013_dollar_volume": 22,
+   "ticker": "DBC",
+   "name": "Invesco DB Commodity Index Tracking Fund",
+   "dollar_vol_2013_musd": 49.0
+  },
+  {
+   "rank_2013_dollar_volume": 23,
+   "ticker": "FXY",
+   "name": "Invesco CurrencyShares Japanese Yen Trust",
+   "dollar_vol_2013_musd": 48.9
+  },
+  {
+   "rank_2013_dollar_volume": 26,
+   "ticker": "EWH",
+   "name": "iShares MSCI Hong Kong Index Fund",
+   "dollar_vol_2013_musd": 43.6
+  },
+  {
+   "rank_2013_dollar_volume": 27,
+   "ticker": "EWT",
+   "name": "iShares MSCI Taiwan ETF",
+   "dollar_vol_2013_musd": 43.5
+  },
+  {
+   "rank_2013_dollar_volume": 28,
+   "ticker": "DVY",
+   "name": "iShares Select Dividend ETF",
+   "dollar_vol_2013_musd": 40.0
+  },
+  {
+   "rank_2013_dollar_volume": 29,
+   "ticker": "EWC",
+   "name": "iShares MSCI Canada Index Fund",
+   "dollar_vol_2013_musd": 37.6
+  },
+  {
+   "rank_2013_dollar_volume": 31,
+   "ticker": "PFF",
+   "name": "iShares Preferred and Income Securities ETF",
+   "dollar_vol_2013_musd": 36.2
+  },
+  {
+   "rank_2013_dollar_volume": 33,
+   "ticker": "BKLN",
+   "name": "Invesco Senior Loan ETF",
+   "dollar_vol_2013_musd": 34.3
+  },
+  {
+   "rank_2013_dollar_volume": 36,
+   "ticker": "EWA",
+   "name": "iShares MSCI Australia Index Fund",
+   "dollar_vol_2013_musd": 27.2
+  },
+  {
+   "rank_2013_dollar_volume": 38,
+   "ticker": "FLOT",
+   "name": "iShares Floating Rate Bond ETF",
+   "dollar_vol_2013_musd": 26.0
+  },
+  {
+   "rank_2013_dollar_volume": 39,
+   "ticker": "IGIB",
+   "name": "iShares 5-10 Year Investment Grade Corporate Bond ETF",
+   "dollar_vol_2013_musd": 25.8
+  },
+  {
+   "rank_2013_dollar_volume": 41,
+   "ticker": "BIL",
+   "name": "State Street SPDR Bloomberg 1-3 Month T-Bill ETF",
+   "dollar_vol_2013_musd": 24.2
+  },
+  {
+   "rank_2013_dollar_volume": 42,
+   "ticker": "EWU",
+   "name": "iShares MSCI United Kingdom ETF",
+   "dollar_vol_2013_musd": 21.9
+  },
+  {
+   "rank_2013_dollar_volume": 43,
+   "ticker": "DEM",
+   "name": "WisdomTree Emerging Markets High Dividend Fund",
+   "dollar_vol_2013_musd": 21.2
+  },
+  {
+   "rank_2013_dollar_volume": 45,
+   "ticker": "EEMV",
+   "name": "iShares MSCI Emerging Markets Min Vol Factor ETF",
+   "dollar_vol_2013_musd": 21.1
+  }
+ ],
+ "skipped": [
+  {
+   "ticker": "VTI",
+   "why": "near-copy of SPY (correlation 0.997)",
+   "name": "Vanguard Morningstar Total Stock Market ETF"
+  },
+  {
+   "ticker": "AGG",
+   "why": "near-copy of IEF (correlation 0.975)",
+   "name": "iShares Core U.S. Aggregate Bond ETF"
+  },
+  {
+   "ticker": "IEI",
+   "why": "near-copy of IEF (correlation 0.970)",
+   "name": "iShares 3-7 Year Treasury Bond ETF"
+  },
+  {
+   "ticker": "BND",
+   "why": "near-copy of IEF (correlation 0.978)",
+   "name": "Vanguard Total Bond Market ETF"
+  },
+  {
+   "ticker": "BSV",
+   "why": "near-copy of SHY (correlation 0.958)",
+   "name": "Vanguard Short-Term Bond ETF"
+  },
+  {
+   "ticker": "EWG",
+   "why": "near-copy of EZU (correlation 0.953)",
+   "name": "iShares MSCI Germany Index Fund"
+  },
+  {
+   "ticker": "ACWI",
+   "why": "near-copy of SPY (correlation 0.974)",
+   "name": "iShares MSCI ACWI ETF"
+  },
+  {
+   "ticker": "GDXJ",
+   "why": "near-copy of GDX (correlation 0.981)",
+   "name": "VanEck Junior Gold Miners ETF"
+  },
+  {
+   "ticker": "MBB",
+   "why": "near-copy of IEF (correlation 0.954)",
+   "name": "iShares MBS ETF"
+  },
+  {
+   "ticker": "VCSH",
+   "why": "near-copy of IGSB (correlation 0.985)",
+   "name": "Vanguard Short-Term Corporate Bond ETF"
+  },
+  {
+   "ticker": "FEZ",
+   "why": "near-copy of EZU (correlation 0.990)",
+   "name": "State Street SPDR EURO STOXX 50 ETF"
+  },
+  {
+   "ticker": "AAXJ",
+   "why": "near-copy of EEM (correlation 0.990)",
+   "name": "iShares MSCI All Country Asia ex Japan ETF"
+  },
+  {
+   "ticker": "EPP",
+   "why": "near-copy of EWA (correlation 0.968)",
+   "name": "iShares MSCI Pacific Ex-Japan Index Fund"
+  },
+  {
+   "ticker": "IWR",
+   "why": "near-copy of MDY (correlation 0.977)",
+   "name": "iShares Russell Mid-Cap ETF"
+  },
+  {
+   "ticker": "MCHI",
+   "why": "near-copy of FXI (correlation 0.984)",
+   "name": "iShares MSCI China ETF"
+  }
+ ]
+}

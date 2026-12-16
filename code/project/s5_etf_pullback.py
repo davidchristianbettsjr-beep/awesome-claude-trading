@@ -38,8 +38,9 @@ def load(max_age_hours: float = 12.0):
     return px, label_regime(px["Close"]["SPY"])
 
 
-def signals(close: pd.DataFrame, max_rsi: float = 10, trend: bool = True, five_day_low: bool = False) -> pd.DataFrame:
-    c = close[ETFS]
+def signals(close: pd.DataFrame, max_rsi: float = 10, trend: bool = True, five_day_low: bool = False,
+            universe: list[str] | None = None) -> pd.DataFrame:
+    c = close[universe or ETFS]
     r = rsi(c)
     cond = (c <= c.rolling(5, min_periods=5).min()) if five_day_low else (r < max_rsi)
     if trend:
@@ -52,8 +53,8 @@ def signals(close: pd.DataFrame, max_rsi: float = 10, trend: bool = True, five_d
     return rows
 
 
-def bounce_flags(close: pd.DataFrame) -> pd.DataFrame:
-    c = close[ETFS]
+def bounce_flags(close: pd.DataFrame, universe: list[str] | None = None) -> pd.DataFrame:
+    c = close[universe or ETFS]
     return (c > c.rolling(5, min_periods=5).mean()).fillna(False)
 
 
