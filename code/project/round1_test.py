@@ -53,7 +53,7 @@ def main():
            f"Data: Yahoo adjusted daily bars to {px['Close'].index[-1].date()}. Period {PERIOD[0]}..{PERIOD[1]}. "
            f"Benchmark for the verdict: unconditional same-length SPY trades (conventions 6.6).")
     out = ROOT / "backtests" / "round1-validation" / pd.Timestamp.today().strftime("%Y-%m-%d")
-    m = ts.write_report("Improvement round 1 · H1 on the validation ETFs", res, px, out, hdr)
+    m = ts.write_report("Improvement round 1 · H1 on the validation ETFs", res, px, out, hdr, main_keys=list(res))
 
     a, b, c = (m[(k, "test")] for k in runs)
     ex = "excess vs uncond. SPY avg $ per trade"

@@ -539,8 +539,12 @@ def write_report(name: str, results: dict, px: dict, out_dir, header_md: str = "
     """
     import pathlib
     out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    main = {k: r for k, r in results.items() if k[0] in VARIANTS}
-    other = {k: r for k, r in results.items() if k[0] not in VARIANTS}
+    if main_keys is not None:                    # explicit runs (e.g. an improvement round)
+        main = {k: results[k] for k in main_keys}
+        other = {k: r for k, r in results.items() if k not in main}
+    else:
+        main = {k: r for k, r in results.items() if k[0] in VARIANTS}
+        other = {k: r for k, r in results.items() if k[0] not in VARIANTS}
     m_main = metrics_table(main, px)
     lines = [f"# {name}: backtest results (generated)", "",
              "*Numbers only, written by code/project/tradesim.py. Interpretation is in summary.md. "
@@ -549,7 +553,8 @@ def write_report(name: str, results: dict, px: dict, out_dir, header_md: str = "
         if ("V1", p) in main:
             mm = metrics(main[("V1", p)], px)
             lines.append(f"- **V1 (headline) {p} period: {verdict(mm)}**")
-    lines += ["", "## All four variants, build and test (net of 10 bps per side unless it says gross)", "",
+    title = "Runs" if main_keys is not None else "All four variants, build and test"
+    lines += ["", f"## {title} (net of 10 bps per side unless it says gross)", "",
               to_markdown(m_main), ""]
     if other:
         lines += ["## Cost stress, robustness checks and baselines (not used for selection)", "",
