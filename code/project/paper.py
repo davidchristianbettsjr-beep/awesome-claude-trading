@@ -59,7 +59,9 @@ CONFIDENCE_WHY = ("mechanical rule, same for every trade. S5 failed its backtest
                   "practice, not a bet")
 CLOSE_CUTOFF = dt.time(17, 0)               # before this, today's bar may be partial
 # NYSE full-day holidays in the run window (early closes don't change the day count)
-HOLIDAYS = ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31"]
+HOLIDAYS = ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03",
+            "2026-09-07", "2026-11-26", "2026-12-25",
+            "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05"]
 SESSION = pd.offsets.CustomBusinessDay(holidays=HOLIDAYS)
 
 TRADE_COLS = ["trade_id", "mode", "entry_date", "exit_date", "ticker", "strategy", "entry_price",
@@ -879,6 +881,12 @@ def main(argv=None):
             keep &= px["Close"].index < pd.Timestamp(now.date())
         px = {f: df.loc[keep] for f, df in px.items()}
         regime = regime.loc[px["Close"].index]
+    lastbar = px["Close"].index[-1]                  # trading days the data skips entirely (e.g. a day the
+    if lastbar >= START:                             # source has volume but no prices for)
+        gone = [iso(d) for d in pd.date_range(START, lastbar, freq=SESSION) if d not in px["Close"].index]
+        if gone:
+            warnings.append(f"trading day(s) missing from the data: {', '.join(gone)}. No signals or fills can be "
+                            "simulated for them until the data source fills them in")
     if px["Close"].index[-1] < START:
         print(f"Nothing to do: data ends {iso(px['Close'].index[-1])}, before the first signal evening {iso(START)}.")
         if warnings:
