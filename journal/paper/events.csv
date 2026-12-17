@@ -1,0 +1,6 @@
+date,kind,ticker,trade_id,detail
+2026-12-15,order,XLP,P-0001,buy limit 89.6580 for the next open
+2026-12-15,order,XLV,P-0002,buy limit 179.4078 for the next open
+2026-12-16,entry,XLP,P-0001,bought at 87.0100
+2026-12-16,entry,XLV,P-0002,bought at 174.0700
+2026-12-16,skip,XLP,,already held (R9/no duplicates)
