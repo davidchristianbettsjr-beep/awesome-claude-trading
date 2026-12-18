@@ -4,3 +4,4 @@ date,kind,ticker,trade_id,detail
 2026-12-16,entry,XLP,P-0001,bought at 87.0100
 2026-12-16,entry,XLV,P-0002,bought at 174.0700
 2026-12-16,skip,XLP,,already held (R9/no duplicates)
+2026-12-17,exit order,XLV,P-0002,sell limit 174.2440 for the next open

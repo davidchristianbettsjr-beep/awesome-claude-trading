@@ -1,5 +1,6 @@
 for_session,trade_id,ticker,order,price,note
-2026-12-17,P-0001,XLP,stop (sell),80.0492,R3: -8% from the fill; a gap below fills at the open
-2026-12-17,P-0001,XLP,target (sell limit),100.9316,R4: +16% from the fill
-2026-12-17,P-0002,XLV,stop (sell),160.1444,R3: -8% from the fill; a gap below fills at the open
-2026-12-17,P-0002,XLV,target (sell limit),201.9212,R4: +16% from the fill
+2026-12-18,P-0001,XLP,stop (sell),80.0492,R3: -8% from the fill; a gap below fills at the open
+2026-12-18,P-0001,XLP,target (sell limit),100.9316,R4: +16% from the fill
+2026-12-18,P-0002,XLV,sell limit (bounce exit) at the open,174.24400299072266,close above the 5-day average tonight; if the open is below the limit it can still fill intraday
+2026-12-18,P-0002,XLV,stop (sell),160.1444,R3: -8% from the fill; a gap below fills at the open
+2026-12-18,P-0002,XLV,target (sell limit),201.9212,R4: +16% from the fill
