@@ -1,3 +1,2 @@
 trade_id,ticker,signal_date,entry_date,entry_price,shares,stop_price,target_price,day_n,time_exit_close_of,last_close,open_pnl,market_condition,rsi2_at_signal
-P-0001,XLP,2026-12-15,2026-12-16,87.01,1.148145,80.0492,100.9316,2,2027-01-14,88.02,1.06,sideways,0.59
-P-0002,XLV,2026-12-15,2026-12-16,174.07,0.573908,160.1444,201.9212,2,2027-01-14,177.8,2.04,sideways,0.77
+P-0001,XLP,2026-12-15,2026-12-16,87.01,1.148145,80.0492,100.9316,3,2027-01-14,89.14,2.35,sideways,0.59

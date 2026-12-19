@@ -1,1 +1,2 @@
 trade_id,mode,entry_date,exit_date,ticker,strategy,entry_price,exit_price,shares,dollars_in,dollars_out,pnl_dollars,pnl_pct,hold_days,stop_price,target_price,exit_reason,entry_reason,confidence,market_condition
+P-0002,paper,2026-12-16,2026-12-18,XLV,S5,174.07,178.21,0.573908,100.0,102.17,2.17,2.17,3,160.1444,201.9212,strategy,S5 V1: close > 200-day avg and 2-day RSI 0.8 < 10,2,sideways

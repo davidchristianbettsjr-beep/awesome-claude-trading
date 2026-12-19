@@ -27,4 +27,10 @@ Full reviews triggered by R7 (total stop) or R8 (3 losses in a row) also go here
 
 ---
 
-*(no trades yet)*
+### P-0002 · XLV · S5 · exited 2026-12-18 · +$2.17 (+2.2%)
+- Expected:            a bounce within a few days (median backtest hold 4 days; 61-65% winners, avg win about $1.15, avg loss about -$1.90); stop 160.14, target 201.92, time exit day 20
+- What happened:       bought Wed 16 Dec 2026 at 174.07 (2-day RSI 0.8, market sideways); range while held 173.55-179.33 (-0.3% / +3.0%); ended by the bounce exit (a close above the 5-day average, sold at the next open) on Fri 18 Dec 2026 at 178.21, day 3. Same dates in SPY: +$3.42; average same-length SPY trade this run: +$1.88
+- Decision quality:    good decision × good outcome: a deserved win (mechanical strategy; the code enforces the rules)
+- Rules followed?      yes, R1-R14 enforced by the simulator. Rule events while open: none
+- Keep:                let the bounce exit work mechanically at the next open: it sold on day 3 as designed, and the -2% limit cushion cost nothing (filled at the 178.21 open; the limit was 174.24)
+- Change:              report trades from late evenings separately from on-time ones: this order came from the 15 Dec evening and was computed after the 16 Dec open it was meant for, so a real trader could not have placed it (backlog M1; reporting only, no rule change)
