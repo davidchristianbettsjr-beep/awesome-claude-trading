@@ -40,7 +40,7 @@ FIRST = "2013q1"
 PAUSE = 1.0                      # seconds between SEC requests (SEC allows up to 10 a second)
 
 # spec: "the security title doesn't contain ..." (common stock and ADSs count)
-BAD_TITLE = re.compile(r"\b(prefer\w*|notes?|debentures?|warrants?|rights?|units?|bonds?)\b", re.I)  # whole words
+BAD_TITLE = re.compile(r"\b(?:prefer\w*|notes?|debentures?|warrants?|rights?|units?|bonds?)\b", re.I)  # whole words
 SYMBOL_OK = re.compile(r"^[A-Z]{1,5}(-[A-Z]{1,2})?$")
 NOT_SYMBOLS = {"NONE", "NA", "N-A", "NULL", "TBD", "TBA", "NOT"}      # placeholders filers type
 
@@ -201,8 +201,11 @@ def purchases() -> pd.DataFrame:
     files = sorted(DIR.glob("purchases_*.csv.gz"))
     if not files:
         raise SystemExit("No insider data yet: run `python3 -I code/project/insider.py download` first")
-    df = pd.concat([pd.read_csv(f, dtype={"cik": str, "owner_cik": str, "accession": str, "trans_sk": str},
-                                parse_dates=["filing_date", "trans_date"]) for f in files], ignore_index=True)
+    df = pd.concat([pd.read_csv(f, dtype={"cik": str, "owner_cik": str, "accession": str, "trans_sk": str})
+                    for f in files], ignore_index=True)
+    for c in ("filing_date", "trans_date"):                    # a few filings have impossible years (e.g. 0013)
+        df[c] = pd.to_datetime(df[c], format="%Y-%m-%d", errors="coerce")
+    df = df[df.filing_date.notna() & df.trans_date.notna() & (df.trans_date.dt.year >= 1990)]
     df["cik"] = df.cik.str.lstrip("0")
     df["owner_cik"] = df.owner_cik.str.lstrip("0")
     return df.drop_duplicates(["accession", "trans_sk", "owner_cik"])
