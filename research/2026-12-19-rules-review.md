@@ -4,6 +4,8 @@ Asked for by me on 2026-12-19 ("Review the rules (H5)"), after improvement round
 
 **This is a review, not a rule change.** Nothing in [journal/rules.md](../journal/rules.md) changes until I decide. Any change is then written as a dated row in the change log on a flat evening (R16). The S5 practice paper run keeps the rules it started with.
 
+**Decided 2026-12-20: D1 (b), D2 (b) and D3 (b) adopted.** See [§5](#5-decision-2026-12-20) for the exact wording and when it goes into rules.md.
+
 *Educational, not financial advice.*
 
 ## Short answer
@@ -141,3 +143,63 @@ Watch-outs for (b):
   - S6b: insider buying by opportunistic insiders only (H7), held up to 3 months, on the untouched 2006–2012 SEC files;
   - S3b: monthly industry or sector rotation, held up to 3 months, on ETFs never used for momentum;
   - S2b: earnings drift held for about 60 days, needing earnings data not used for S2.
+
+## 5. Decision (2026-12-20)
+
+My answer: *"Adopt recommended rules"*. That means D1 (b), D2 (b) and D3 (b). D4 stands as written, and the SEC data use gets recorded.
+
+**When it goes into rules.md:**
+- R16 forbids rule changes during an open trade, and the S5 practice run still holds XLP (P-0001). Its bounce-exit sell order is for the open of Mon 21 Dec.
+- So rules.md changes on the **first evening the S5 sleeve holds no position at the close**, probably Mon 21 Dec. Until then rules.md stays at v1.
+- An entry order created that evening for the next session doesn't delay the change, because the practice run follows v1 to the end anyway.
+
+**The S5 practice run finishes under v1** (5 slots of $100, R10 in shares, the 20-day cap), so its results stay comparable from start to end.
+
+### Exact changes to rules.md (v2)
+
+| Item | v1 (now) | v2 |
+|---|---|---|
+| Status line | **Status: FINAL v1 (2026-12-09).** … | **Status: v2 (flat-evening date).** v1 (2026-12-09) with R1, R2, R10, R12 and R19 changed by the rules review, adopted by me on 2026-12-20 (see Decisions (2026-12-20)). Change rules only through the change log at the bottom, and never while a trade is open (R16). |
+| R1 Position size | $100 per trade, fractional shares allowed · *Live: $50 for the first 2 weeks (R19)* | $50 per trade, fractional shares allowed · *Live: $25 for the first 2 weeks (R19)* |
+| R2 Max open positions | 5, so at most $500 deployed · *Planned risk is 5 × $8 = $40* | 10, so at most $500 deployed · *Planned risk is 10 × $4 = $40* |
+| R3 Stop-loss | −8% from entry ($8 on $100) | −8% from entry ($4 on $50) |
+| R10 Liquidity filter | price > $5 and 20-day average volume > 1M shares/day | price > $5 and 20-day average dollar volume > $20M a day · *Dollar volume = each day's close × shares traded* |
+| R12 Holding period | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20 | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20. A strategy whose written spec defines its own exit may hold longer, up to 3 months (63 trading days): its spec sets the time exit, at the close of day 63 at the latest |
+| R19 Live ramp-up | $50 per trade for the first 2 weeks; $100 only if live results match paper | $25 per trade for the first 2 weeks; $50 only if live results match paper |
+
+### Also on that evening
+
+1. A new section in rules.md, "Decisions (2026-12-20, rules review)":
+   - D1–D3 as above, with a link to this review.
+   - Q3's paper sleeve becomes 10 slots of $50 (still $500 per strategy).
+   - R6 and R7 keep their dollar values: −$20 a day, −$150 in total.
+   - G1 and G2 are unchanged. As Q3 already says, paper trading continues past 8 weeks until there are 30 paper trades. With 3-month holds that can take up to about 9 months.
+   - Before Phase 5: check that Robinhood accepts limit orders (R14) on fractional shares.
+   - The Step 0 notes keep their v1 dollar figures (they were written for $100 trades); their percentages still apply.
+2. A line in the practice-run section: the S5 run finishes under v1.
+3. Under "Data-use consents", the SEC insider data use I approved on 2026-12-18 for round 2:
+   - SEC asks for a contact address in each download request.
+   - I chose the address; it is not my account email.
+   - It is read at run time from the `SEC_CONTACT` environment variable or from `~/.sec_contact`, outside the repo, and is never written to the repo.
+4. Change-log rows, each with "Any open trades? none":
+
+   | Rule | Old | New | Reason |
+   |---|---|---|---|
+   | R12 | 2 trading days to 4 weeks for every strategy | Same default; up to 3 months (63 trading days) when the strategy's written spec defines its own exit | Rules review D1 (b), my decision 2026-12-20: the 4-week cap left only short-term effects, the weakest after costs |
+   | R10 | price > $5 and 20-day average volume > 1M shares | price > $5 and 20-day average dollar volume > $20M a day | Rules review D2 (b), my decision 2026-12-20: costs and fills depend on dollars traded, not shares |
+   | R1, R2, R3 note, R19 | 5 × $100; live ramp-up $50, then $100 | 10 × $50 (same $500 maximum, same $40 planned risk); live ramp-up $25, then $50 | Rules review D3 (b), my decision 2026-12-20: twice the trades for the same money, less noisy results |
+   | data use | SEC data not used (Phase 1b decision 3) | SEC insider data used for personal research; the contact address stays outside the repo | Round 2, approved 2026-12-18 |
+
+5. A row in the backtest conventions' change list: backtests run from then on use v2 (10 slots of $50, R10 in dollars, up to 63 days when the spec defines its own exit). Earlier results stay as they were, under v1.
+6. H5 is marked done in the backlog, and PLAN.md is updated.
+
+### Code
+
+Nothing changes during the practice run:
+- The simulator already takes the position size, the number of slots and the holding cap as settings.
+- A round 3 test can hand the simulator its own dollar-volume test for R10 without any edit to it.
+- v1 stays the default, so every earlier backtest and the paper run reproduce exactly.
+
+### What this does not change
+
+The SPY benchmark and verdict rules, G1, G2, the −8% stop (R3), R4–R9, R11, R13–R18 and R20.
