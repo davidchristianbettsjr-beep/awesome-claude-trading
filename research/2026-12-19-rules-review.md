@@ -159,7 +159,7 @@ My answer: *"Adopt recommended rules"*. That means D1 (b), D2 (b) and D3 (b). D4
 
 | Item | v1 (now) | v2 |
 |---|---|---|
-| Status line | **Status: FINAL v1 (2026-12-09).** … | **Status: v2 (flat-evening date).** v1 (2026-12-09) with R1, R2, R10, R12 and R19 changed by the rules review, adopted by me on 2026-12-20 (see Decisions (2026-12-20)). Change rules only through the change log at the bottom, and never while a trade is open (R16). |
+| Status line | **Status: FINAL v1 (2026-12-09).** … | **Status: v2 (flat-evening date).** v1 (2026-12-09) with R1, R2, R10, R12 and R19 changed by the rules review, which I adopted on 2026-12-20: see "Decisions (2026-12-20, rules review)". Change rules only through the change log at the bottom, and never while a trade is open (R16). |
 | R1 Position size | $100 per trade, fractional shares allowed · *Live: $50 for the first 2 weeks (R19)* | $50 per trade, fractional shares allowed · *Live: $25 for the first 2 weeks (R19)* |
 | R2 Max open positions | 5, so at most $500 deployed · *Planned risk is 5 × $8 = $40* | 10, so at most $500 deployed · *Planned risk is 10 × $4 = $40* |
 | R3 Stop-loss | −8% from entry ($8 on $100) | −8% from entry ($4 on $50) |
