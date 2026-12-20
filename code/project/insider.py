@@ -9,7 +9,8 @@ Round 2 plan (committed before any download): research/2026-12-18-round2-plan.md
 
 SEC asks automated clients to declare a contact in the User-Agent header. This script never
 holds that contact itself: it reads it at run time from the SEC_CONTACT environment variable,
-or from the file ~/.sec_contact, which the owner creates. It is never printed or saved.
+or from the file ~/.sec_contact (outside the repo), holding the address the owner chose. It is never printed
+or saved in the repo.
 
 Downloaded ZIPs are untrusted data: they are parsed as plain tab-separated text, nothing in
 them is executed, and they live in data/insider/raw (git-ignored).
@@ -53,8 +54,8 @@ def _contact() -> str:
     if not c and f.exists():
         c = f.read_text().strip()
     if "@" not in c:
-        raise SystemExit("No SEC contact set. The owner sets it (never Claude): export SEC_CONTACT=... "
-                         "or put the address in ~/.sec_contact")
+        raise SystemExit("No SEC contact set: export SEC_CONTACT=... or put the address the owner chose "
+                         "in ~/.sec_contact (outside the repo)")
     return c
 
 

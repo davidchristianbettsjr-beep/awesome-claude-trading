@@ -19,7 +19,7 @@ All four side by side, and the decision for Phase 3: [backtests/phase2-summary.m
 | S3 | Sector momentum | backtested: **does not beat SPY** | [S3-sector-momentum.md](S3-sector-momentum.md) | [2026-12-09](../../backtests/S3-sector-momentum/2026-12-09/summary.md) |
 | S4 | FDA first-approval basket | backtested: **fails** (too few trades, loses money) | [S4-fda-first-approval.md](S4-fda-first-approval.md) | [2026-12-09](../../backtests/S4-fda-first-approval/2026-12-09/summary.md) |
 | S5 | ETF pullback in an uptrend | backtested: **does not beat SPY** | [S5-etf-pullback.md](S5-etf-pullback.md) | [2026-12-16](../../backtests/S5-etf-pullback/2026-12-16/summary.md) |
-| S6 | Insider purchase clusters | spec v1 (2026-12-18); improvement round 2 running | [S6-insider-clusters.md](S6-insider-clusters.md) | round 2 (pending) |
+| S6 | Insider purchase clusters | backtested (round 2): **does not beat SPY** | [S6-insider-clusters.md](S6-insider-clusters.md) | [2026-12-19](../../backtests/round2-insider/2026-12-19/summary.md) |
 | B | SPY benchmark: matched $100 trades + $500 buy-and-hold | spec v1 (2026-12-09) | [B-spy-benchmark.md](B-spy-benchmark.md) | with each strategy |
 
 ## Spec template

@@ -6,6 +6,8 @@
 
 *Educational, not financial advice.*
 
+**Status: rejected in round 2 (2026-12-19).** Ahead of SPY per trade in 2020–26 (+$0.25, t 0.68), behind in 2013–19 and on Sharpe. [Result](../../backtests/round2-insider/2026-12-19/summary.md).
+
 - **Idea in one sentence:** when two or more of a company's own officers or directors buy its shares within 30 days, buy the stock at the open after the filing that completes the cluster becomes public.
 - **Why it might work / who loses to us:**
   - Insiders know their company best. Buying with their own money is a costly signal. Selling isn't, because insiders sell for many personal reasons.
@@ -65,4 +67,4 @@
 | Date | Variant | Seen results first? |
 |---|---|---|
 | 2026-12-10 (Phase 1b) | Outline only: 2+ insiders within 30 days, entry after the filing date, R10 applies | No: no data was downloaded |
-| 2026-12-18 | Round 2: V1 (R2-a), V1 at 20 bps (R2-b), 3+ insiders (R2-c) | No |
+| 2026-12-18 | Round 2: V1 (R2-a), V1 at 20 bps (R2-b), 3+ insiders (R2-c). Run 2026-12-19: rejected | No: plan and spec committed before any data |
