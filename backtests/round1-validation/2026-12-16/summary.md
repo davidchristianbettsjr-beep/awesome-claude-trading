@@ -50,6 +50,11 @@ H1 is **rejected**. The prediction was a 10% chance of passing everything.
 
 - **Survivorship:** the ETF list comes from today's listings. ETFs that closed after 2013 are missing, which probably flatters dip-buying.
 - **Shared history:** the 30 ETFs are new to S5, but they share 2014–2026 with S5's original test period.
+- **Data gap (found 2026-12-20, while preparing round 3).**
+  - The 2011–13 download used to rank ETFs by 2013 dollar volume came back empty for many funds that did trade then. Examples: IVV, VOO, VWO, VEA, HYG, LQD, TIP, SLV, USO, IJH, IJR, IYR, XBI, XOP, KRE. Each batch checked only SPY as a canary.
+  - So the 30 ETFs are the most traded of the 321 funds whose download worked, not of every fund listed in 2011.
+  - They were still chosen without any strategy returns, so the test stays out of sample, and H1's rejection stands. The list just isn't exactly what the rule describes.
+  - Not re-run: a re-test on a corrected list would be new looks and needs my decision. From round 3 on, every download is checked ticker by ticker.
 - **The per-ETF breakdown above is diagnosis only.** Picking the best ETFs from it would be fitting to the data. For example, SMH, IBB and EWT did best, and EWW and FXI worst.
 
 ## Looks

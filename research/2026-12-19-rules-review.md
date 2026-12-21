@@ -163,7 +163,7 @@ My answer: *"Adopt recommended rules"*. That means D1 (b), D2 (b) and D3 (b). D4
 | R1 Position size | $100 per trade, fractional shares allowed · *Live: $50 for the first 2 weeks (R19)* | $50 per trade, fractional shares allowed · *Live: $25 for the first 2 weeks (R19)* |
 | R2 Max open positions | 5, so at most $500 deployed · *Planned risk is 5 × $8 = $40* | 10, so at most $500 deployed · *Planned risk is 10 × $4 = $40* |
 | R3 Stop-loss | −8% from entry ($8 on $100) | −8% from entry ($4 on $50) |
-| R10 Liquidity filter | price > $5 and 20-day average volume > 1M shares/day | price > $5 and 20-day average dollar volume > $20M a day · *Dollar volume = each day's close × shares traded* |
+| R10 Liquidity filter | price > $5 and 20-day average volume > 1M shares/day | price > $5 and 20-day average dollar volume > $20M a day · *Dollar volume = each day's actual close (not adjusted for later dividends) × shares traded* |
 | R12 Holding period | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20 | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20. A strategy whose written spec defines its own exit may hold longer, up to 3 months (63 trading days): its spec sets the time exit, at the close of day 63 at the latest |
 | R19 Live ramp-up | $50 per trade for the first 2 weeks; $100 only if live results match paper | $25 per trade for the first 2 weeks; $50 only if live results match paper |
 
