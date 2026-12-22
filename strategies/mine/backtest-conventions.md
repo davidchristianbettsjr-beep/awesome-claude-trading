@@ -6,6 +6,8 @@
 
 *Educational, not financial advice.*
 
+**Rules v2 from 2026-12-21** (see the change list): 10 slots of $50, R10 in dollars, and holds up to 63 days when a spec defines its own exit. The text below describes v1, which every earlier result uses.
+
 ## 1. Timing: no look-ahead
 
 - Every signal is computed **after the close** of its signal day, from data that was public by then.
@@ -112,3 +114,4 @@ For the build period and the test period separately, net of costs (with gross al
 | 2026-12-09 | Conventions v1 written | Phase 2 start | No |
 | 2026-12-16 | §2: how a strategy exit decided at a close fills; §6.6: timing strategies judged against an unconditional same-length SPY trade | S5 needs a strategy exit; owner's decision 2 (Phase 1b) | No S5 result seen; S1–S4 results seen, but these changes don't apply to them |
 | 2026-12-16 | Simulator gets a paper ("live") mode for `paper.py`: positions stay open at the end of the data, and tonight's orders are returned. Backtests are unchanged: old and new code give identical trades, equity, skips and rule events on all 16 S3 and S5 runs | Practice paper run of S5 | Not a rule change |
+| 2026-12-21 | Rules v2 for backtests run from today: 10 slots of $50 (R1, R2, Q3); R10 in dollars (actual close × shares traded, 20-day average > $20M); up to 63 days when the spec defines its own exit (R12). Earlier results stay as they were, under v1. The simulator keeps v1 as its default, so they reproduce exactly | I adopted rules review D1–D3 on 2026-12-20; written on the first flat evening of the S5 run (R16) | Yes: S1–S6 results led to the rules review (H5). These are rule changes, not a strategy variant; each strategy tested under them is written down first |

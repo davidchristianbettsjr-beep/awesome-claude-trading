@@ -1,6 +1,6 @@
 # My trading rules
 
-**Status: FINAL v1 (2026-12-09).** Values confirmed by me; the open questions are settled as listed under [Decisions](#decisions-2026-12-09). From now on, change rules only through the [change log](#rule-change-log) at the bottom, and never while a trade is open (R16).
+**Status: v2 (2026-12-21).** v1 (2026-12-09) with R1, R2, R10, R12 and R19 changed by the [rules review](../research/2026-12-19-rules-review.md), which I adopted on 2026-12-20: see ["Decisions (2026-12-20, rules review)"](#decisions-2026-12-20-rules-review). Change rules only through the [change log](#rule-change-log) at the bottom, and never while a trade is open (R16).
 
 These rules apply in **every** phase: backtest, paper and live. The backtester and the paper trader will enforce them in code, not just in prompts ("hard limits in code, not in prompts", see [claude/guardrails.md](../claude/guardrails.md)). Every rule has an ID so the journal and weekly reports can say exactly which rule was broken.
 
@@ -8,25 +8,25 @@ These rules apply in **every** phase: backtest, paper and live. The backtester a
 
 | ID | Rule | Value | Notes |
 |---|---|---|---|
-| R1 | Position size | $100 per trade, fractional shares allowed | Live: $50 for the first 2 weeks (R19) |
-| R2 | Max open positions | 5, so at most $500 deployed | $500 is capital *deployed*. Planned risk is 5 × $8 = $40 |
-| R3 | Stop-loss on every trade | −8% from entry ($8 on $100) | A gap can jump past the stop: see Note A |
+| R1 | Position size | $50 per trade, fractional shares allowed | Live: $25 for the first 2 weeks (R19) |
+| R2 | Max open positions | 10, so at most $500 deployed | $500 is capital *deployed*. Planned risk is 10 × $4 = $40 |
+| R3 | Stop-loss on every trade | −8% from entry ($4 on $50) | A gap can jump past the stop: see Note A |
 | R4 | Profit target | at least +16% (2× the stop), unless the strategy defines its own exit | See Note C |
 | R5 | Reward-to-risk filter | potential gain ≥ 2× potential loss | |
 | R6 | Daily loss limit | −$20 → no new trades that day | Counted as realised P/L today + change in open P/L today, at the close (Q2) |
 | R7 | Total stop | −$150 → pause everything and review | Counted as net P/L since the start, including open trades at the close (Q2) |
 | R8 | Losing streak | 3 losses in a row → pause for a full review | See Note B |
 | R9 | No averaging down | never add money to a losing position | |
-| R10 | Liquidity filter | price > $5 and 20-day average volume > 1M shares/day | |
+| R10 | Liquidity filter | price > $5 and 20-day average dollar volume > $20M a day | Dollar volume = each day's actual close (not adjusted for later dividends) × shares traded |
 | R11 | Earnings blackout | no new position within 2 trading days before an earnings report, unless the strategy is about earnings | |
-| R12 | Holding period | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20 | |
+| R12 | Holding period | 2 trading days to 4 weeks (20 trading days); time exit at the close of day 20. A strategy whose written spec defines its own exit may hold longer, up to 3 months (63 trading days): its spec sets the time exit, at the close of day 63 at the latest | |
 | R13 | Pattern-day-trader check | check before any strategy that can buy and sell on the same day | A stop hit on the entry day also counts as a day trade. Planning assumption: cash account (Q7) |
 | R14 | Order type (live) | limit orders only, no market orders | |
 | R15 | Pre-trade checklist | filled in before every trade, paper and live | [Template below](#pre-trade-checklist-r15) |
 | R16 | Rule changes | dated, with a reason, in the change log; never during an open trade | |
 | R17 | Live trading gate | only after my written approval; only through Robinhood's official agentic trading connection, in a separate account holding money I set aside; never unofficial or reverse-engineered APIs | |
 | R18 | Live order approval | show me the checklist and get my approval before every order | |
-| R19 | Live ramp-up | $50 per trade for the first 2 weeks; $100 only if live results match paper | |
+| R19 | Live ramp-up | $25 per trade for the first 2 weeks; $50 only if live results match paper | |
 | R20 | Secrets | no passwords or API keys in the repo, ever; environment variables only | |
 
 ### Phase gates
@@ -95,6 +95,10 @@ These were open questions in draft v0. I adopted Claude's suggestions.
 ### Data-use consents
 
 - **2026-12-09: Senate eFD statement accepted by me for personal research.** My words: *"I accept the Senate eFD statement for personal research."* The statement (5 U.S.C. app. § 105(c)) makes it unlawful to obtain or use financial disclosure reports for any unlawful purpose, any commercial purpose other than news media, credit ratings, or soliciting money. Penalty: up to $10,000. The scraper (`code/project/senate.py`) accepts it on my behalf for this project only.
+- **2026-12-18: SEC insider data used for personal research (round 2).** My choice *"Insider buying"* for improvement round 2 replaced Phase 1b decision 3.
+  - SEC asks for a contact address in each download request.
+  - I chose the address; it is not my account email.
+  - It is read at run time from the `SEC_CONTACT` environment variable or from `~/.sec_contact`, outside the repo, and is never written to the repo.
 
 ## Decisions (2026-12-16, after Phase 1b)
 
@@ -102,7 +106,7 @@ My answers to the five Phase 1b questions:
 
 1. **R5 means the target vs the stop at entry.** "Potential gain ≥ 2× potential loss" compares the trade's target with its stop when the trade is opened. It is not about the average realised win vs loss.
 2. **Timing strategies** (S5) are judged against an unconditional SPY trade of the same length, plus the usual Sharpe test (conventions §6.6).
-3. **S6 (insider buying) skipped.** No contact email is sent to the SEC.
+3. **S6 (insider buying) skipped.** No contact email is sent to the SEC. *(Replaced on 2026-12-18 by my choice for round 2: see Data-use consents.)*
 4. **Tauric API key: later.** TradingAgents stays unused until I sign up.
 5. **G2 kept as written.** A strategy must beat the benchmark in both the backtest and paper trading. An AI-agent method can't have an honest backtest, so it can't qualify; TradingAgents is a research helper only.
 
@@ -120,7 +124,24 @@ My choice after Phase 2b: *"Practice paper run"*.
   - Fills are simulated at the official open, as in the backtest.
   - A day processed late (e.g. after a missed run) uses only data up to that evening's close, and the run log marks it as late.
 - **R16 note:** S5 holds positions for about 4 days and is rarely flat, so "never change rules during an open trade" means any rule change waits for a flat evening or the end of the run.
+- **Rules v2 (written 2026-12-21):** the S5 run finishes under v1, with 5 slots of $100, R10 in shares and the 20-day cap, so its results stay comparable from start to end.
 - **No real money, no broker connection.** Phase 5 stays locked.
+
+## Decisions (2026-12-20, rules review)
+
+My answer to the [rules review](../research/2026-12-19-rules-review.md) (backlog H5): *"Adopt recommended rules"*. Written here on 2026-12-21, the first evening the S5 practice run held no position (R16).
+
+- **D1 (b), R12:** a strategy whose written spec defines its own exit may hold up to 3 months (63 trading days). 4 weeks stays the default, and the 2-day minimum stays.
+- **D2 (b), R10:** liquidity is measured in dollars: price > $5 and 20-day average dollar volume > $20M a day.
+- **D3 (b), R1, R2, R19:** 10 positions of $50 instead of 5 of $100.
+  - The most invested stays $500, and the planned risk stays $40 (10 × $4).
+  - The live ramp-up becomes $25 per trade for the first 2 weeks, then $50.
+- **Q3's paper sleeve** becomes 10 slots of $50 (still $500 per strategy).
+- **R6 and R7 keep their dollar values:** −$20 a day, −$150 in total.
+- **G1 and G2 are unchanged.** As Q3 already says, paper trading continues past 8 weeks until there are 30 paper trades. With 3-month holds that can take up to about 9 months.
+- **Before Phase 5:** check that Robinhood accepts limit orders (R14) on fractional shares.
+- **The Step 0 notes** keep their v1 dollar figures (they were written for $100 trades); their percentages still apply.
+- **Not changed:** the SPY benchmark and verdict rules, G1, G2, the −8% stop (R3), R4–R9, R11, R13–R18 and R20.
 
 ## Pre-trade checklist (R15)
 
@@ -148,3 +169,7 @@ Rule checks:  R2 slot free? | R5 >= 2:1? | R6 daily limit OK? | R7 total stop OK
 | 2026-12-09 | data use | Senate data not used | Senate eFD statement accepted for personal research | Include Senate trades in S1 | none |
 | 2026-12-16 | R5 | "potential gain ≥ 2× potential loss" (open to two readings) | Clarified, value unchanged: the target vs the stop at entry | Phase 1b decision 1 | none |
 | 2026-12-16 | Phase 3 | no paper trading | Practice paper run of S5 declared (above); it cannot count toward G2 | My choice after Phase 2b | none |
+| 2026-12-21 | R12 | 2 trading days to 4 weeks for every strategy | Same default; up to 3 months (63 trading days) when the strategy's written spec defines its own exit | Rules review D1 (b), my decision 2026-12-20: the 4-week cap left only short-term effects, the weakest after costs | none |
+| 2026-12-21 | R10 | price > $5 and 20-day average volume > 1M shares | price > $5 and 20-day average dollar volume > $20M a day | Rules review D2 (b), my decision 2026-12-20: costs and fills depend on dollars traded, not shares | none |
+| 2026-12-21 | R1, R2, R3 note, R19 | 5 × $100; live ramp-up $50, then $100 | 10 × $50 (same $500 maximum, same $40 planned risk); live ramp-up $25, then $50 | Rules review D3 (b), my decision 2026-12-20: twice the trades for the same money, less noisy results | none |
+| 2026-12-21 | data use | SEC data not used (Phase 1b decision 3) | SEC insider data used for personal research; the contact address stays outside the repo | Round 2, approved 2026-12-18 | none |
