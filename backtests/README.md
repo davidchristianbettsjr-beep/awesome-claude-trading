@@ -4,7 +4,7 @@
 
 **Phase 2b (2026-12-16):** [S5 ETF pullback](S5-etf-pullback/2026-12-16/summary.md) doesn't beat SPY either.
 
-**Improvement loop:** [round 1](round1-validation/2026-12-16/summary.md) (S5 with deeper pullbacks, on 30 untouched ETFs) and [round 2](round2-insider/2026-12-19/summary.md) (S6 insider purchase clusters): both rejected.
+**Improvement loop:** [round 1](round1-validation/2026-12-16/summary.md) (S5 with deeper pullbacks, on 30 untouched ETFs), [round 2](round2-insider/2026-12-19/summary.md) (S6 insider purchase clusters) and [round 3](round3-industry/2026-12-21/summary.md) (S3b industry rotation with 3-month holds, the first backtest under rules v2): all rejected.
 
 One folder per run: `backtests/<strategy>/<YYYY-MM-DD>/`, containing:
 

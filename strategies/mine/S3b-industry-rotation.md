@@ -5,9 +5,11 @@
 **Spec v1, written 2026-12-20, before any of its data was downloaded.**
 - Improvement round 3 ([plan](../../research/2026-12-20-round3-plan.md)), hypothesis H8 in the [backlog](../../research/improvement-backlog.md).
 - Shared rules: [backtest-conventions.md](backtest-conventions.md), with the rules v2 values I adopted on 2026-12-20 ([rules review §5](../../research/2026-12-19-rules-review.md#5-decision-2026-12-20)).
-- Tested only once journal/rules.md says v2.
+- Tested on 2026-12-21, the first evening journal/rules.md said v2.
 
 *Educational, not financial advice.*
+
+**Status: rejected in round 3 (2026-12-21).** Behind SPY per trade in 2016–26 (−$0.68 per $50 trade, t −2.73) and in 2007–15 (−$0.05), and on Sharpe (−0.20 vs 0.74). The picks also lost to the average eligible industry fund in 2016–26. [Result](../../backtests/round3-industry/2026-12-21/summary.md).
 
 - **Idea in one sentence:** every month, buy the 3 US industries that rose most over the last 6 months, and hold each for about 3 months.
 - **Why it might work / who loses to us:**
@@ -76,4 +78,4 @@
 
 | Date | Variant | Seen results first? |
 |---|---|---|
-| 2026-12-20 | V1 (headline); V1 at 20 bps; 12-month look-back | No |
+| 2026-12-20 | V1 (headline); V1 at 20 bps; 12-month look-back. Run 2026-12-21: rejected | No: plan and spec committed before any data |

@@ -1,0 +1,11 @@
+{
+ "rule_a": false,
+ "rule_b": false,
+ "rule_c": false,
+ "rule_d": true,
+ "flag_cost": true,
+ "flag_lookback": false,
+ "flag_one_industry": true,
+ "picking_beats_universe": false,
+ "decision": "REJECTED"
+}
