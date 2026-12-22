@@ -19,14 +19,18 @@ The record of what I decided and what happened.
 |---|---|
 | `positions.csv` | Open positions at the last close: entry, stop, target, day count, time-exit date, open P/L |
 | `orders.csv` | Everything that can execute in the next session: new buy limits, bounce-exit sell limits, standing stops and targets, time exits |
-| `orders-log.csv` | Every buy and bounce-exit order ever placed, with its outcome (filled / not filled / pending) and when it was first seen |
+| `orders-log.csv` | Every buy and bounce-exit order ever placed, **frozen as issued**: side, limit and date never change; a `pending` outcome is filled in once, the evening after. `first_seen` says when the order was first computed (later than the open it was for = a late order) |
+| `prices-seen.csv` | Each day's open, high, low and close for the 21 ETFs **as first seen**, and by which run. Never rewritten. The 15–21 Dec 2026 rows were filled in once, on 22 Dec, from unadjusted Yahoo prices and the fills recorded in `orders-log.csv` (`source` column) |
+| `restatements.csv` | Every time the re-run's view of a past order, fill, trade or price differs from what was recorded, with the `kind` and `cause`: `adjustment` (the data source recorded a dividend or split and rescaled earlier prices), `revision` (it revised a bar), or `MISMATCH` (a past decision differs: the owner decides). Logged once, when found |
 | `equity.csv` | Daily: sleeve P/L (net and gross), day P/L, $ deployed, the $500 SPY control, and the difference |
 | `events.csv` | Dated log: orders, entries, exits, signals not taken (and why), rule events (R6/R7/R8 pauses) |
 | `ids.csv` | Trade IDs (`P-0001`...), one per buy order, never reused. An unfilled order keeps its ID, so IDs can have gaps |
 | `runs.csv` | One row per run: when, data through, evenings processed, **late** evenings (processed after the open they were for), warnings |
 | `market-events.csv` | Scheduled market events (from Phase 1 research), used in the checklists |
 
-`trades.csv` is append-only: a closed paper trade is written once and never rewritten. If a later re-run disagrees (e.g. the data source revised a price), the run prints a warning and the journal stays as it was. `lessons.md` gets a post-mortem stub per closed trade and a `### REVIEW` draft per R7/R8 event. Both are prepended, and nothing written by hand is overwritten.
+`trades.csv` is append-only and **as filled**: a closed paper trade is written once, at the entry and exit prices actually filled, and never rewritten. A trade goes in only if its buy order (and, for a bounce exit, its sell order) is in the frozen order log; a trade that appears only in hindsight is reported, never added.
+
+**When the data changes (backlog M2, 22 Dec 2026).** Yahoo rescales all earlier prices when a fund goes ex-dividend (and sometimes revises a bar), so the nightly re-run can later show different limits, fills and P/L for past trades. The journal keeps what was issued and filled; each difference goes into `restatements.csv` with its cause, and the evening summary lists the new ones. Reports use the re-run, which counts dividends once Yahoo records them (like the SPY control); a footnote shows any trade whose P/L there differs from `trades.csv`. A `MISMATCH` (a past decision differs, e.g. a signal that only existed in the unadjusted prices of an ex-dividend evening) is repeated as a warning every evening until the owner decides what to do; the runner changes nothing on its own. `lessons.md` gets a post-mortem stub per closed trade and a `### REVIEW` draft per R7/R8 event. Both are prepended, and nothing written by hand is overwritten.
 
 ## trades.csv columns
 

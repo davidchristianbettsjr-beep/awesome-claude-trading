@@ -10,15 +10,24 @@ How it works (one idea: the backtest code IS the paper trader):
      drop it: it may be a partial bar.
   2. Re-run tradesim.simulate() for S5 V1 from the first signal evening (15 Dec 2026) to the
      latest close, in live mode. Every decision on day t uses data up to day t's close only, so
-     re-running from the start each evening gives the same past decisions plus tonight's.
-  3. Sync the journal and reports from that result:
-       journal/trades.csv          closed paper trades, append-only (IDs P-0001, P-0002, ...)
-       journal/paper/*.csv         open positions, tonight's orders, order log, equity vs the SPY
-                                   control, dated event log, run log (with late-day flags)
+     re-running from the start each evening gives the same past decisions plus tonight's, unless the
+     data source changed past prices (a dividend recorded, a bar revised): step 3 checks for that.
+  3. Sync the journal and reports from that result (backlog M1 and M2, 2026-12-22):
+       journal/paper/orders-log.csv   every order frozen as issued; only a 'pending' outcome is filled in
+       journal/trades.csv          closed paper trades, append-only and as filled (IDs P-0001, ...); a
+                                   trade only the re-run has (its order was never issued) is not added
+       journal/paper/prices-seen.csv  each bar as first seen; tonight's prices are compared with it
+       journal/paper/restatements.csv every difference between the re-run and the record, with its cause:
+                                   adjustment (dividend), revision (revised bar) or MISMATCH (a past
+                                   decision changed: a warning every evening, the owner decides)
+       journal/paper/*.csv         open positions, tonight's orders, equity vs the SPY control, dated
+                                   event log, run log (with late-day flags)
        journal/checklists/         one R15 pre-trade checklist per buy order
        journal/lessons.md          a post-mortem stub per closed trade and a REVIEW draft per
                                    R7/R8 event (prepended; text written by hand is never overwritten)
-       reports/week-*.md, month-*.md, dashboard.html (paper_dashboard.py)
+       reports/week-*.md, month-*.md, dashboard.html (paper_dashboard.py); weekly and final reports
+                                   split trades from on-time orders and from late ones (computed after
+                                   the open they were for) and list the week's restatements
   4. Print a short summary for the evening message.
 
 Nothing here talks to a broker. Paper only: Phase 5 stays locked.
@@ -143,6 +152,200 @@ def keep_section(path: pathlib.Path, heading: str) -> str | None:
     return None if (not body or TODO in body) else body
 
 
+# ---------------------------------------------------------------- M2: the record as issued, and restatements
+# The re-run uses the data source's latest prices, and those change after the fact: after each ex-dividend
+# date Yahoo rescales every earlier price of that fund, and it sometimes revises a bar. So the order log and
+# journal/trades.csv keep orders and fills exactly as first recorded, journal/paper/prices-seen.csv keeps
+# every bar as first seen, and each evening the re-run is compared with both. Every difference goes into
+# journal/paper/restatements.csv with its cause. Nothing here changes a trading decision.
+
+SEEN_COLS = ["date", "ticker", "open", "high", "low", "close", "first_seen", "source"]
+RESTATE_COLS = ["found_at", "data_through", "trade_id", "ticker", "item", "recorded", "now", "kind", "cause"]
+TOL = 1e-5            # relative: two prices, or two price ratios, are the same within this. Journal prices have
+                      # 4 decimals (under 2e-6 of an S5 ETF's price) and the snapshot 6; a dividend moves prices
+                      # by 1e-3 or more, and the smallest revision seen so far was 2.3e-5 (XLP's open, 21 Dec 2026)
+ADJ, REV, MISMATCH = "adjustment", "revision", "MISMATCH"
+
+
+def same(a, b, tol: float = TOL) -> bool:
+    a, b = float(a), float(b)
+    return abs(a - b) <= tol * max(abs(a), abs(b), 1e-9)
+
+
+def seen_ratios(px: dict, seen: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Open and close now divided by the open and close first seen, for each (date, ticker) in the snapshot."""
+    if seen.empty:
+        return pd.DataFrame(), pd.DataFrame()
+    s = seen.assign(date=pd.to_datetime(seen.date))
+    out = []
+    for field, col in (("Open", "open"), ("Close", "close")):
+        first = s.pivot(index="date", columns="ticker", values=col)
+        out.append(px[field].reindex(index=first.index, columns=first.columns) / first)
+    return out[0], out[1]
+
+
+def find_rescales(qc: pd.Series, seen_close: pd.Series, newer: pd.Timestamp | None) -> list[dict]:
+    """Steps in one ticker's close-now / close-first-seen ratio (dates ascending).
+
+    A step between two sessions means the data source rescaled every earlier price at once. Just below 1
+    it is a dividend, with its ex-date at the later session: Yahoo scales earlier prices by
+    1 - dividend / (close the day before), so dividend = (1 - factor) x that close. Far from 1 it is a
+    split. One session out of line with both neighbours is a revised bar. `newer` is the session after
+    the snapshot (tonight's new bar, first seen now, so its ratio is 1); None if tonight added no bar."""
+    q = qc.dropna()
+    if q.empty:
+        return []
+    dates, v = list(q.index), [float(x) for x in q.values]
+    n = len(v)
+    tail = [(newer, 1.0)] if newer is not None else []
+    out, rev = [], set()
+    for k in range(n):
+        right = v[k + 1] if k + 1 < n else (1.0 if tail else None)
+        left = v[k - 1] if k > 0 else None
+        if right is None:                       # last bar, nothing newer
+            if not same(v[k], 1.0) and (left is None or not same(left, v[k])):
+                rev.add(k)
+        elif not same(v[k], right) and left is not None and same(left, right):
+            rev.add(k)
+    for k in sorted(rev):
+        out.append({"kind": REV, "date": dates[k], "factor": v[k], "dividend": np.nan,
+                    "seen": float(seen_close.get(dates[k], np.nan))})
+    w = v[:]
+    for k in sorted(rev, reverse=True):         # a revised bar takes its newer neighbour's level (the last
+        w[k] = w[k + 1] if k + 1 < n else (1.0 if tail else w[k - 1] if k > 0 else 1.0)   # bar: its older one)
+    pts = list(zip(dates, w)) + tail
+    if not tail and not same(w[-1], 1.0):
+        pts.append((None, 1.0))                 # rescaled up to the last bar: the ex-date is the next session
+    for k in range(len(pts) - 1):
+        a, b = pts[k][1], pts[k + 1][1]
+        if same(a, b):
+            continue
+        f = a / b
+        before = float(seen_close.get(pts[k][0], np.nan))
+        div = (1 - f) * before if 0.85 < f < 1 else np.nan
+        out.append({"kind": ADJ, "date": pts[k + 1][0], "factor": f, "dividend": div, "seen": before,
+                    "last_before": pts[k][0]})
+    return out
+
+
+def outcome_type(s) -> str:
+    """An order-log outcome without its price: 'filled', 'not needed: stop', 'pending', ..."""
+    s = str(s)
+    if s.startswith("filled at"):
+        return "filled"
+    m = re.match(r"not needed: (\w+)", s)
+    return f"not needed: {m.group(1)}" if m else s
+
+
+def fill_price(s) -> float | None:
+    m = re.match(r"filled at ([0-9.]+)", str(s))
+    return float(m.group(1)) if m else None
+
+
+def resolve_order(side: str, limit: float, bar) -> str | None:
+    """The outcome of an issued order from its day's prices (o, h, l), by the simulator's fill rules:
+    a buy fills at the open if the open is at or below the limit, else at the limit if the low reaches it;
+    a bounce-exit sell fills at the open if the open is at or above the limit, else at the limit if the high
+    reaches it. None when the day's prices are not in yet."""
+    if bar is None:
+        return None
+    o, h, l = bar
+    if not (o > 0):
+        return "not filled (no price data)"
+    if side == "buy limit":
+        return (f"filled at {o:.4f}" if o <= limit else f"filled at {limit:.4f}" if l <= limit
+                else "not filled (gapped past limit)")
+    return (f"filled at {o:.4f}" if o >= limit else f"filled at {limit:.4f}" if h >= limit
+            else "not filled (price stayed below the limit); position kept")
+
+
+def freeze_orders(view: pd.DataFrame, old: pd.DataFrame, prev_last: pd.Timestamp, stamp: str,
+                  explain, bar=None) -> tuple[pd.DataFrame, list[dict]]:
+    """M2. The order log as issued. A row, once written, keeps its values; only a 'pending' outcome is
+    filled in, once. An order the re-run makes for an evening processed before tonight that was never
+    issued is reported, not added. Returns the log to write and the differences from the re-run.
+    `explain(ticker, recorded, now, dates)` -> (kind, cause) for a changed price; `bar(ticker, date)` ->
+    (open, high, low) or None, used to settle an issued order the re-run no longer makes."""
+    cols = ["trade_id", "placed_after_close", "for_open_of", "ticker", "side", "limit", "outcome", "first_seen"]
+    diffs = []
+
+    def key(r):
+        return str(r["placed_after_close"]), str(r["ticker"]), str(r["side"])
+
+    def diff(tid, tk, item, recorded, now, kind, cause):
+        diffs.append({"trade_id": "" if pd.isna(tid) else str(tid), "ticker": tk, "item": item,
+                      "recorded": recorded, "now": now, "kind": kind, "cause": cause})
+
+    todo = {key(r): r for r in view.to_dict("records")}
+    rows = []
+    for o in ([] if old.empty else old.to_dict("records")):
+        v = todo.pop(key(o), None)
+        what = f"{o['side']} placed after the close of {o['placed_after_close']}"
+        if v is None:
+            note = ""
+            if str(o["outcome"]) == "pending" and bar is not None:
+                got = resolve_order(o["side"], float(o["limit"]), bar(o["ticker"], o["for_open_of"]))
+                if got:
+                    o["outcome"] = got
+                    note = (f"; settled from the prices of {o['for_open_of']} by the simulator's fill rules" +
+                            (": the journal now holds a position the re-run does not manage"
+                             if o["side"] == "buy limit" and got.startswith("filled") else ""))
+            diff(o["trade_id"], o["ticker"], what, f"limit {float(o['limit']):.4f}; {o['outcome']}", "makes no such order",
+                 MISMATCH, "the re-run no longer makes this order: a signal or a position on that evening changed" + note)
+            rows.append(o)
+            continue
+        if not same(o["limit"], v["limit"]):
+            kind, cause = explain(o["ticker"], float(o["limit"]), float(v["limit"]), [o["placed_after_close"]])
+            diff(o["trade_id"], o["ticker"], f"{what}: limit", f"{float(o['limit']):.4f}", f"{float(v['limit']):.4f}",
+                 kind, cause)
+        if str(o["outcome"]) == "pending":
+            o["outcome"] = v["outcome"]                       # resolved once, the evening after it was placed
+        elif outcome_type(o["outcome"]) != outcome_type(v["outcome"]):
+            diff(o["trade_id"], o["ticker"], f"{what}: outcome", str(o["outcome"]), str(v["outcome"]), MISMATCH,
+                 "the re-run's outcome for this order differs from the one recorded")
+        rows.append(o)
+    for v in todo.values():
+        if pd.Timestamp(v["placed_after_close"]) <= prev_last:
+            diff(v["trade_id"], v["ticker"], f"{v['side']} placed after the close of {v['placed_after_close']}",
+                 "never issued", f"limit {float(v['limit']):.4f}", MISMATCH,
+                 "the re-run now makes an order for an evening already processed (a signal appeared in hindsight): "
+                 "not added to the log")
+            continue
+        rows.append({**v, "first_seen": stamp})
+    return pd.DataFrame(rows, columns=cols), diffs
+
+
+def order_timing(olog: pd.DataFrame) -> dict[str, dict]:
+    """M1. trade_id -> {'buy': late?, 'sell': late?}: an order is late when it was first seen after the
+    09:30 open it was meant for (a real trader could not have placed it). Only the sell order that filled
+    counts."""
+    out: dict[str, dict] = {}
+    if olog is None or olog.empty:
+        return out
+    for r in olog.itertuples():
+        tid = "" if pd.isna(r.trade_id) else str(r.trade_id)
+        if not tid or pd.isna(r.first_seen):
+            continue
+        side = "buy" if r.side == "buy limit" else "sell"
+        if side == "sell" and not str(r.outcome).startswith("filled"):
+            continue
+        seen = dt.datetime.strptime(str(r.first_seen)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=NY)
+        late = seen > dt.datetime.combine(pd.Timestamp(r.for_open_of).date(), dt.time(9, 30), NY)
+        d = out.setdefault(tid, {"buy": False, "sell": False})
+        d[side] = d[side] or late
+    return out
+
+
+def cents(x: pd.DataFrame) -> float:
+    """Total P/L of trades, each rounded to the cent first (as the journal records it), so parts add up to totals."""
+    return float(x.pnl.round(2).sum()) if len(x) else 0.0
+
+
+def timing_label(d: dict | None) -> str:
+    b, s = bool((d or {}).get("buy")), bool((d or {}).get("sell"))
+    return "late buy and sell" if b and s else "late buy" if b else "late sell" if s else "on time"
+
+
 class Calendar:
     """Trading days: the data's own dates, then NYSE weekdays minus HOLIDAYS beyond the data."""
 
@@ -218,9 +421,20 @@ class Paper:
         dl = self.res.daily
         self.daily = dl[dl.index >= START] if not dl.empty else dl
         self.spy = self._control()
+        self.stamp = self.now.strftime("%Y-%m-%d %H:%M %Z")
+        self.prev_last = START - pd.Timedelta(days=1)   # last bar processed by an earlier run (new_and_late_days)
+        self.found: list[dict] = []          # M2: differences between the re-run and the record, tonight
+        self.new_restated: list[dict] = []   # ... of which not logged before
+        self.mismatches: list[dict] = []     # ... of which a decision differs (the owner decides)
+        self.why: dict = {}                  # (ticker, date) -> (q_open, q_close, kind, cause)
+        self.rescales: dict = {}             # ticker -> rescales found (dividends, splits, revised bars)
+        self.timing: dict = {}               # M1: trade_id -> late buy / late sell
+        self.journal_ids: set | None = None  # set by sync_trades
 
     # ---- IDs: one per buy order (an unfilled order keeps its ID; IDs are never reused)
-    def assign_ids(self):
+    def assign_ids(self, new_days: list[str] | None = None):
+        """IDs go only to orders from evenings processed for the first time tonight (M2). An order the
+        re-run makes for an earlier evening was never issued, so it gets no ID (freeze_orders reports it)."""
         path = self.pdir / "ids.csv"
         ids = read_csv(path, parse_dates=["signal_date"])
         if ids.empty:
@@ -230,7 +444,7 @@ class Paper:
         rows = []
         for r in self.log[self.log.kind == "order"].itertuples():
             k = (iso(r.date), r.ticker)
-            if k not in known:
+            if k not in known and (new_days is None or iso(r.date) in new_days):
                 n += 1
                 known[k] = f"P-{n:04d}"
                 rows.append({"trade_id": known[k], "signal_date": iso(r.date), "ticker": r.ticker})
@@ -288,15 +502,140 @@ class Paper:
                 side = "sell limit (bounce exit)"
             rows.append({"trade_id": tid, "placed_after_close": iso(r.date), "for_open_of": iso(for_date),
                          "ticker": r.ticker, "side": side, "limit": round(limit, 4), "outcome": outcome})
-        df = pd.DataFrame(rows, columns=["trade_id", "placed_after_close", "for_open_of", "ticker", "side",
-                                         "limit", "outcome"])
-        old = read_csv(self.pdir / "orders-log.csv")
-        first = {}
-        if not old.empty and "first_seen" in old:
-            first = {(a, b, c): f for a, b, c, f in zip(old.placed_after_close, old.ticker, old.side, old.first_seen)}
-        stamp = self.now.strftime("%Y-%m-%d %H:%M %Z")
-        df["first_seen"] = [first.get((a, b, c), stamp) for a, b, c in zip(df.placed_after_close, df.ticker, df.side)]
-        return df
+        return pd.DataFrame(rows, columns=["trade_id", "placed_after_close", "for_open_of", "ticker", "side",
+                                           "limit", "outcome"])
+
+    def freeze(self, view: pd.DataFrame) -> pd.DataFrame:
+        """M2: the order log as issued (freeze_orders), with tonight's differences recorded."""
+        old = read_csv(self.pdir / "orders-log.csv", dtype={"trade_id": str})
+        log, diffs = freeze_orders(view, old, self.prev_last, self.stamp, self.explain, self._bar)
+        for d in diffs:
+            self.restate(**d)
+        self.timing = order_timing(log)
+        return log
+
+    def _bar(self, ticker: str, date) -> tuple | None:
+        d = pd.Timestamp(date)
+        if d > self.last or d not in self.px["Open"].index:
+            return None
+        return tuple(float(self.px[f].at[d, ticker]) for f in ("Open", "High", "Low"))
+
+    # ---- M2: prices as first seen, rescales found, and the cause of each difference
+    def check_data(self):
+        """Compare tonight's prices with the bars as first seen (journal/paper/prices-seen.csv)."""
+        path = self.pdir / "prices-seen.csv"
+        self.seen = read_csv(path)
+        if self.seen.empty:
+            if self.prev_last >= START:
+                self.warnings.append("journal/paper/prices-seen.csv is missing: it starts again tonight, so earlier "
+                                     "evenings' prices are taken as of tonight and their restatements can't be found")
+            return
+        qo, qc = seen_ratios(self.px, self.seen)
+        sc = self.seen.assign(date=pd.to_datetime(self.seen.date)).pivot(index="date", columns="ticker", values="close")
+        later = self.cal[self.cal > sc.index.max()]
+        newer = later[0] if len(later) else None
+        for t in qc.columns:
+            found = find_rescales(qc[t], sc[t], newer)
+            self.rescales[t] = found
+            divs = [x for x in found if x["kind"] == ADJ]
+            for d in qc.index:
+                o, c = float(qo.at[d, t]), float(qc.at[d, t])
+                if np.isnan(c) or (same(o, 1.0) and same(c, 1.0)):
+                    continue
+                cover = [x for x in divs if x["date"] is None or x["date"] > d]    # rescales of this date
+                parts = [self._rescale_text(t, x) for x in cover]
+                if not cover and not same(c, 1.0):
+                    parts.append(f"the data source revised the bar of {iso(d)}")
+                if not same(o, c):
+                    parts.append(f"the data source revised the open of {iso(d)}")
+                self.why[(t, d)] = (o, c, ADJ if cover else REV, "; ".join(parts))
+            for x in found:
+                if x["kind"] == ADJ:
+                    d0 = x.get("last_before")
+                    self.restate("", t, f"prices before {iso(x['date']) if x['date'] is not None else 'the next session'}",
+                                 f"close {iso(d0)} {x['seen']:.4f}", f"{float(self.px['Close'].at[d0, t]):.4f}", ADJ,
+                                 self._rescale_text(t, x))
+                else:
+                    now = float(self.px["Close"].at[x["date"], t])
+                    self.restate("", t, f"bar of {iso(x['date'])}", f"close {x['seen']:.4f}", f"{now:.4f}", REV,
+                                 f"the data source revised the bar of {iso(x['date'])}")
+            for d in qo.index:                                  # opens revised on their own
+                o, c = float(qo.at[d, t]), float(qc.at[d, t])
+                if not np.isnan(o) and not np.isnan(c) and not same(o, c):
+                    first = float(self.seen[(self.seen.ticker == t) & (pd.to_datetime(self.seen.date) == d)].open.iloc[0])
+                    self.restate("", t, f"open of {iso(d)}", f"{first:.4f}", f"{float(self.px['Open'].at[d, t]):.4f}",
+                                 REV, f"the data source revised the open of {iso(d)}")
+
+    @staticmethod
+    def _rescale_text(t, x) -> str:
+        when = f"ex-date {iso(x['date'])}" if x["date"] is not None else "ex-date the next session"
+        if not np.isnan(x.get("dividend", np.nan)):
+            return f"{t} dividend of about ${x['dividend']:.3f} a share, {when}: earlier prices x{x['factor']:.6f}"
+        return f"{t} earlier prices rescaled x{x['factor']:.6f} at the {when.replace('ex-date ', '')} (a split or a correction)"
+
+    def explain(self, ticker: str, recorded: float, now: float, dates) -> tuple[str, str]:
+        """Why a recorded price differs from the re-run's: it matches the data source's rescale or revision of
+        that ticker on one of `dates` (adjustment or revision), or it doesn't (MISMATCH)."""
+        r = now / recorded if recorded else np.nan
+        for d in dates:
+            w = self.why.get((ticker, pd.Timestamp(d)))
+            if w is None:
+                continue
+            qo, qc, kind, cause = w
+            if same(r, qc) or same(r, qo):
+                if same(r, qo) and not same(qo, qc):
+                    return REV, f"the data source revised the open of {iso(d)}"
+                return kind, cause
+        return MISMATCH, "not explained by a dividend rescale or a revised bar: the re-run decided differently"
+
+    def restate(self, trade_id, ticker, item, recorded, now, kind, cause):
+        self.found.append({"found_at": self.stamp, "data_through": iso(self.last), "trade_id": trade_id or "",
+                           "ticker": ticker, "item": item, "recorded": str(recorded), "now": str(now), "kind": kind,
+                           "cause": cause})
+
+    def save_restatements(self):
+        """Append tonight's differences not logged before; mismatches also become warnings, every evening
+        they last."""
+        path = self.pdir / "restatements.csv"
+        old = read_csv(path, dtype=str, keep_default_na=False)
+        def key(r):    # a dividend already logged is not logged again when a later one moves its prices;
+            k = (r["trade_id"], r["ticker"], r["item"], r["recorded"])   # a mismatch is logged once, when found
+            return k + ((r["cause"],) if r["kind"] == ADJ else (r["now"],) if r["kind"] == MISMATCH
+                        else (r["now"], r["cause"]))
+        have = set() if old.empty else {key(r) for r in old.to_dict("records")}
+        seen_now = set()
+        for r in self.found:
+            k = key(r)
+            if k not in have and k not in seen_now:
+                self.new_restated.append(r)
+                seen_now.add(k)
+        self.mismatches = [r for r in self.found if r["kind"] == MISMATCH]
+        for r in self.mismatches:
+            self.warnings.append(f"MISMATCH {r['trade_id'] or r['ticker']}: {r['item']}: recorded {r['recorded']}, "
+                                 f"re-run {r['now']} ({r['cause']}). The journal keeps what was issued; the owner decides")
+        if self.new_restated or not path.exists():
+            new = pd.DataFrame(self.new_restated, columns=RESTATE_COLS)
+            write_csv(pd.concat([old, new]) if not old.empty else new, path, RESTATE_COLS)
+
+    def update_seen(self):
+        """Add tonight's new bars to journal/paper/prices-seen.csv, exactly as first seen. Rows are never changed."""
+        path = self.pdir / "prices-seen.csv"
+        have = set(pd.to_datetime(self.seen.date)) if not self.seen.empty else set()
+        rows = []
+        for d in self.cal[self.cal >= START]:
+            if d in have:
+                continue
+            for t in self.px["Close"].columns:
+                c = self.px["Close"].at[d, t]
+                if pd.isna(c):
+                    continue
+                rows.append({"date": iso(d), "ticker": t, "open": round(float(self.px["Open"].at[d, t]), 6),
+                             "high": round(float(self.px["High"].at[d, t]), 6),
+                             "low": round(float(self.px["Low"].at[d, t]), 6), "close": round(float(c), 6),
+                             "first_seen": self.stamp, "source": "run"})
+        if rows:
+            new = pd.DataFrame(rows, columns=SEEN_COLS)
+            write_csv(pd.concat([self.seen, new]) if not self.seen.empty else new, path, SEEN_COLS)
 
     def _position_for(self, ticker, d) -> dict:
         """The trade (closed or open) in `ticker` that was held at the close of day d."""
@@ -311,11 +650,21 @@ class Paper:
                 return {"trade_id": self.tid(p["signal_date"], ticker)}
         return {}
 
-    # ---- journal/trades.csv (append-only) + consistency check
-    def sync_trades(self) -> list[dict]:
+    # ---- journal/trades.csv (append-only, as filled) + comparison with the re-run (M2)
+    def sync_trades(self, olog: pd.DataFrame | None = None) -> list[dict]:
         path = self.j / "trades.csv"
         old = read_csv(path, dtype={"trade_id": str})
-        have = set(old.trade_id) if not old.empty else set()
+        have = {r["trade_id"]: r for r in old.to_dict("records")} if not old.empty else {}
+        bought, sold = {}, {}                         # trade_id -> buy fill / (sell date, fill) as recorded
+        if olog is not None and not olog.empty:
+            for r in olog.itertuples():
+                p = fill_price(r.outcome)
+                if p is None or pd.isna(r.trade_id) or not r.trade_id:
+                    continue
+                if r.side == "buy limit":
+                    bought[str(r.trade_id)] = p
+                else:
+                    sold[str(r.trade_id)] = (r.for_open_of, p)
         tr = self.res.trades
         new = []
         if len(tr):
@@ -324,24 +673,124 @@ class Paper:
                 tid = self.tid(t.signal_date, t.ticker)
                 row = self._trade_row(t, tid)
                 if tid in have:
-                    o = old[old.trade_id == tid].iloc[0]
-                    if (o.exit_date != row["exit_date"] or abs(float(o.pnl_dollars) - row["pnl_dollars"]) > 0.011):
-                        self.warnings.append(
-                            f"{tid} {t.ticker}: re-run gives exit {row['exit_date']} P/L {row['pnl_dollars']:+.2f}, "
-                            f"journal has {o.exit_date} {float(o.pnl_dollars):+.2f} (data revised?). Journal kept as is.")
+                    self._compare_trade(have[tid], row)
                     continue
+                why = self._hindsight_close(tid, row, bought, sold) if olog is not None else ""
+                if why:
+                    self.restate(tid, t.ticker, f"trade bought {row['entry_date']}, sold {row['exit_date']}",
+                                 "not in the journal", f"P/L {money(row['pnl_dollars'])}", MISMATCH,
+                                 why + ": not added to the journal")
+                    continue
+                e = bought.get(tid)
+                if e is not None and not same(e, row["entry_price"]):
+                    kind, cause = self.explain(t.ticker, e, row["entry_price"], [t.entry_date])
+                    self.restate(tid, t.ticker, f"entry fill {row['entry_date']}", f"{e:.4f}",
+                                 f"{row['entry_price']:.4f}", kind, cause)
+                    rerun = row["pnl_dollars"]
+                    row = self._as_filled(row, e)
+                    if abs(rerun - row["pnl_dollars"]) > 0.011:
+                        self.restate(tid, t.ticker, "P/L", money(row["pnl_dollars"]), money(rerun),
+                                     kind, self._pnl_cause(t.ticker, row, kind, cause))
                 new.append(row)
             closed_ids = {self.tid(t.signal_date, t.ticker) for t in tr.itertuples()}
-            for tid in have - closed_ids:
+            for tid in set(have) - closed_ids:
                 if not str(tid).startswith("P-"):
                     continue
-                self.warnings.append(f"{tid} is in journal/trades.csv but not closed in today's re-run (data revised?)")
+                o = have[tid]
+                self.restate(tid, o["ticker"], f"trade bought {o['entry_date']}, sold {o['exit_date']}",
+                             f"P/L {money(float(o['pnl_dollars']))}", "does not have it", MISMATCH,
+                             "the re-run no longer has this closed trade: a past decision changed")
         if new:
             out = pd.concat([old, pd.DataFrame(new)]) if not old.empty else pd.DataFrame(new)
             write_csv(out, path, TRADE_COLS)
         elif not path.exists():
             write_csv(pd.DataFrame(columns=TRADE_COLS), path)
+        self.journal_ids = set(have) | {r["trade_id"] for r in new}
         return new
+
+    def _hindsight_close(self, tid, row, bought, sold) -> str:
+        """Why a closed trade in the re-run cannot go into the journal ('' if it can)."""
+        if not tid or tid not in bought:
+            return "its buy order was never issued, or not filled as recorded (a signal appeared in hindsight)"
+        if pd.Timestamp(row["exit_date"]) <= self.prev_last:
+            return (f"it closed on {row['exit_date']}, a day already processed on an earlier evening when the "
+                    "journal did not record it closing (a past decision changed)")
+        if row["exit_reason"] == "strategy" and sold.get(tid, ("",))[0] != row["exit_date"]:
+            return f"its bounce-exit sell for the open of {row['exit_date']} was never issued (a past decision changed)"
+        return ""
+
+    def _as_filled(self, row: dict, entry: float) -> dict:
+        """A journal row at the entry price actually filled (the re-run's may be rescaled since)."""
+        sh = CFG.stake / (entry * (1 + CFG.cost))
+        out_ = sh * row["exit_price"] * (1 - CFG.cost)
+        return {**row, "entry_price": round(entry, 4), "shares": round(sh, 6), "dollars_out": round(out_, 2),
+                "pnl_dollars": round(out_ - CFG.stake, 2), "pnl_pct": round(100 * (out_ / CFG.stake - 1), 2),
+                "stop_price": round(entry * (1 - CFG.stop), 4), "target_price": round(entry * (1 + CFG.target), 4)}
+
+    def _compare_trade(self, o: dict, row: dict):
+        """A closed trade as journaled vs the same trade in tonight's re-run."""
+        tid, tk = row["trade_id"], row["ticker"]
+        kinds = []
+        for f in ("entry_date", "exit_date", "exit_reason"):
+            if str(o[f]) != str(row[f]):
+                self.restate(tid, tk, f.replace("_", " "), str(o[f]), str(row[f]), MISMATCH,
+                             "the re-run closed this trade differently: a past decision changed")
+                kinds.append(MISMATCH)
+        cause_px = ""
+        for f, dates in (("entry_price", [o["entry_date"]]),
+                         ("exit_price", [o["exit_date"], self.C.shift(o["exit_date"], -1), o["entry_date"]])):
+            rec, now = float(o[f]), float(row[f])
+            if not same(rec, now):
+                kind, cause = self.explain(tk, rec, now, dates)
+                self.restate(tid, tk, f"{f.split('_')[0]} fill {o[f.split('_')[0] + '_date']}", f"{rec:.4f}",
+                             f"{now:.4f}", kind, cause)
+                kinds.append(kind)
+                cause_px = cause_px or cause
+        if abs(float(o["pnl_dollars"]) - row["pnl_dollars"]) > 0.011:
+            kind = MISMATCH if MISMATCH in kinds else (ADJ if ADJ in kinds else REV if kinds else MISMATCH)
+            self.restate(tid, tk, "P/L", money(float(o["pnl_dollars"])), money(row["pnl_dollars"]), kind,
+                         self._pnl_cause(tk, o, kind, cause_px or "no price changed"))
+
+    def _pnl_cause(self, tk, o, kind, cause) -> str:
+        if kind == MISMATCH:
+            return "the re-run's trade differs from the one journaled"
+        ent, ext = pd.Timestamp(o["entry_date"]), pd.Timestamp(o["exit_date"])
+        held = [x for x in self.rescales.get(tk, []) if x["kind"] == ADJ and x["date"] is not None
+                and ent < x["date"] <= ext and not np.isnan(x.get("dividend", np.nan))]
+        if held:
+            sh = float(o["shares"])
+            return ("held over " + "; ".join(f"the {iso(x['date'])} ex-date of a ${x['dividend']:.3f} dividend "
+                                             f"(about {money(sh * x['dividend'])} on {sh:.4f} shares)" for x in held) +
+                    ": the re-run's P/L includes it, the journal's is price only")
+        return f"prices restated ({cause})"
+
+    def check_positions(self, olog: pd.DataFrame):
+        """M2: open positions vs the buy fills recorded, and positions the re-run no longer holds."""
+        bought = {}
+        for r in olog.itertuples():
+            p = fill_price(r.outcome)
+            if r.side == "buy limit" and p is not None and not pd.isna(r.trade_id):
+                bought[str(r.trade_id)] = (p, r.ticker, r.for_open_of)
+        held = set()
+        for o in self.res.open_positions:
+            tid = self.tid(o["signal_date"], o["ticker"])
+            held.add(tid)
+            if tid not in bought:
+                self.restate(tid, o["ticker"], f"open position bought {iso(o['entry_date'])}", "never bought",
+                             f"held at {float(o['entry_px']):.4f}", MISMATCH,
+                             "the re-run holds a position whose buy order was never issued (a signal appeared in "
+                             "hindsight): its exit orders and the slot it takes come from the re-run, not the journal")
+                continue
+            if tid in bought and not same(bought[tid][0], o["entry_px"]):
+                kind, cause = self.explain(o["ticker"], bought[tid][0], float(o["entry_px"]), [o["entry_date"]])
+                self.restate(tid, o["ticker"], f"entry fill {iso(o['entry_date'])} (open position)",
+                             f"{bought[tid][0]:.4f}", f"{float(o['entry_px']):.4f}", kind, cause)
+        closed = {self.tid(t.signal_date, t.ticker) for t in self.res.trades.itertuples()} if len(self.res.trades) else set()
+        for tid, (p, tk, d) in bought.items():
+            if tid not in held and tid not in closed and tid not in (self.journal_ids or set()):
+                self.restate(tid, tk, f"position bought {d} at {p:.4f}", "held", "does not hold it", MISMATCH,
+                             "the journal holds this position but the re-run never bought it (a past signal changed): "
+                             "no stop, target or exit is being managed for it")
 
     def _trade_row(self, t, tid) -> dict:
         out_ = t.shares * t.exit_px * (1 - CFG.cost)
@@ -461,7 +910,7 @@ class Paper:
             st = self.rule_state(d)
             for k, r in enumerate(g.itertuples()):
                 path = self.chk / f"{iso(d)}-{r.ticker}.md"
-                if path.exists():
+                if path.exists() or not self.tid(d, r.ticker):
                     continue
                 tk = r.ticker
                 limit = float(r.detail.split()[2])
@@ -537,7 +986,8 @@ Owner review (optional in the practice run; it does not change the simulated fil
         for d, kind, x in sorted(items, key=lambda z: (z[0], z[1])):
             if kind == 0:
                 tid = self.tid(x.signal_date, x.ticker)
-                if re.search(rf"^### {tid} ", text, re.M):
+                if (not tid or (self.journal_ids is not None and tid not in self.journal_ids)
+                        or re.search(rf"^### {tid} ", text, re.M)):
                     continue
                 blocks.append(self._postmortem(x, tid)); added.append(tid)
             else:
@@ -643,10 +1093,16 @@ Outcome: {TODO} (all four yes -> resume; any no -> fix first and log any rule ch
             cum = tr[tr.exit_date <= fri] if len(tr) else tr
             def wr(x):
                 return f"{100 * (x.pnl > 0).mean():.0f}% ({int((x.pnl > 0).sum())} of {len(x)})" if len(x) else "n/a"
+
+            def pl(x):
+                return f"{money(cents(x))} ({len(x)} trade{'' if len(x) == 1 else 's'})"
+            wk_on, wk_late = self._split(wk)
+            cum_on, cum_late = self._split(cum)
             rows = [["S5 sleeve P/L (closed + open, at the close)", money(eq1 - eq0), money(eq1)],
                     ["Closed trades", len(wk), len(cum)],
-                    ["Realized P/L (closed trades)", money(wk.pnl.sum()) if len(wk) else "$0.00",
-                     money(cum.pnl.sum()) if len(cum) else "$0.00"],
+                    ["Realized P/L (closed trades)", money(cents(wk)), money(cents(cum))],
+                    ["… from on-time orders", pl(wk_on), pl(cum_on)],
+                    ["… from orders computed after the open (late evenings)", pl(wk_late), pl(cum_late)],
                     ["Win rate", wr(wk), wr(cum)],
                     ["SPY control ($500 held from 16 Dec)", money(spy1 - spy0), money(spy1)],
                     ["S5 minus SPY control", money((eq1 - eq0) - (spy1 - spy0)), money(eq1 - spy1)]]
@@ -658,12 +1114,18 @@ Outcome: {TODO} (all four yes -> resume; any no -> fix first and log any rule ch
             parts.append("\n## Trades closed this week\n")
             if len(wk):
                 parts.append(md_table([[t.trade_id, t.ticker, iso(t.entry_date), iso(t.exit_date), int(t.hold_days),
-                                        EXIT_MAP.get(t.exit_reason, t.exit_reason), money(t.pnl), money(t.spy_pnl),
+                                        EXIT_MAP.get(t.exit_reason, t.exit_reason),
+                                        timing_label(self.timing.get(t.trade_id)), money(t.pnl), money(t.spy_pnl),
                                         money(t.uncond_spy_pnl)] for t in wk.itertuples()],
-                                      ["ID", "Ticker", "Entry", "Exit", "Days", "Exit reason", "P/L",
-                                       "SPY same dates", "Avg SPY same length"], "llllrlrrr"))
+                                      ["ID", "Ticker", "Entry", "Exit", "Days", "Exit reason", "Orders", "P/L",
+                                       "SPY same dates", "Avg SPY same length"], "llllrllrrr"))
                 b, w = wk.loc[wk.pnl.idxmax()], wk.loc[wk.pnl.idxmin()]
                 parts.append(f"\nBest: {b.trade_id} {b.ticker} {money(b.pnl)}. Worst: {w.trade_id} {w.ticker} {money(w.pnl)}.")
+                notes = self._restated_pnl(wk)
+                if notes:
+                    parts.append("\nP/L here comes from the re-run, which counts dividends once the data source records "
+                                 "them (as the SPY control does). journal/trades.csv keeps the fills as made:")
+                    parts += notes
             else:
                 parts.append("None.")
             opn = self._open_at(fri)
@@ -682,11 +1144,18 @@ Outcome: {TODO} (all four yes -> resume; any no -> fix first and log any rule ch
             sk = self.log[(self.log.kind == "skip") & (self.log.date >= mon) & (self.log.date <= fri)]
             if len(sk):
                 parts.append("- Signals not taken: " + "; ".join(f"{k} ×{v}" for k, v in sk.detail.value_counts().items()) + ".")
+            parts.append("\n## Restatements (journal/paper/restatements.csv)\n")
+            parts += self._restated_week(mon, fri)
             parts.append("\n## Compared with SPY\n")
             if len(cum):
                 parts.append(f"- Per closed trade so far ({len(cum)}): S5 average {money(cum.pnl.mean())}; SPY on the "
                              f"same dates {money(cum.spy_pnl.mean())}; average SPY trade of the same length "
                              f"(the timing benchmark, conventions 6.6) {money(cum.uncond_spy_pnl.mean())}.")
+                parts.append(f"- On-time orders only ({len(cum_on)}): " +
+                             (f"S5 average {money(cum_on.pnl.mean())}; SPY on the same dates {money(cum_on.spy_pnl.mean())}."
+                              if len(cum_on) else "none yet.") +
+                             (f" The other {len(cum_late)} came from evenings processed after the open they were for: "
+                              "a real trader could not have placed those orders." if len(cum_late) else ""))
             parts.append(f"- $500 SPY control since 16 Dec: {money(spy1)} vs S5 {money(eq1)}.")
             parts.append("- With so few trades this says almost nothing about skill: a t-stat needs dozens of trades, "
                          "and S5's backtest already said it has no edge after costs.")
@@ -694,7 +1163,7 @@ Outcome: {TODO} (all four yes -> resume; any no -> fix first and log any rule ch
             parts.append("\n## Taxes (practice lesson)\n")
             parts.append(f"- All {len(wk)} trade(s) closed this week would be **short-term** (held under a year): "
                          f"taxed as ordinary income in a taxable account. Net this week: "
-                         f"{money(wk.pnl.sum()) if len(wk) else '$0.00'}.")
+                         f"{money(cents(wk))}.")
             parts.append(f"- Would-be **wash sales** this week: {len(wsw)}" +
                          (" (" + "; ".join(f"{r.trade_id} {r.ticker} loss {money(r.loss)} rebought {r.rebought}"
                                            for r in wsw.itertuples()) + ")" if len(wsw) else "") +
@@ -735,6 +1204,62 @@ Outcome: {TODO} (all four yes -> resume; any no -> fix first and log any rule ch
         for s in runs.late_days.dropna():
             out += [x for x in str(s).split(";") if x and a <= pd.Timestamp(x) <= b]
         return sorted(set(out))
+
+    def _split(self, x: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """M1: trades from on-time orders, and trades with a buy or sell order computed after its open."""
+        if not len(x):
+            return x, x
+        late = x.trade_id.map(lambda t: timing_label(self.timing.get(t)) != "on time")
+        return x[~late], x[late]
+
+    def _restatements(self) -> pd.DataFrame:
+        return read_csv(self.pdir / "restatements.csv", dtype=str, keep_default_na=False)
+
+    def _restated_pnl(self, wk: pd.DataFrame) -> list[str]:
+        """Footnotes for trades whose journal P/L (as filled) differs from the re-run's."""
+        j = read_csv(self.j / "trades.csv", dtype={"trade_id": str})
+        if j.empty or not len(wk):
+            return []
+        rs = self._restatements()
+        out = []
+        for t in wk.itertuples():
+            m = j[j.trade_id == t.trade_id]
+            if m.empty or abs(float(m.pnl_dollars.iloc[0]) - t.pnl) <= 0.011:
+                continue
+            c = rs[(rs.trade_id == t.trade_id) & (rs.item == "P/L")] if not rs.empty else rs
+            why = c.cause.iloc[-1] if len(c) else "see journal/paper/restatements.csv"
+            out.append(f"- {t.trade_id} {t.ticker}: {money(float(m.pnl_dollars.iloc[0]))} as filled; "
+                       f"{money(t.pnl)} here ({why}).")
+        return out
+
+    def _restated_week(self, mon, fri) -> list[str]:
+        rs = self._restatements()
+        if rs.empty:
+            return ["None."]
+        d = pd.to_datetime(rs.data_through)
+        w = rs[(d >= mon) & (d <= fri)]
+        if w.empty:
+            return ["None."]
+        out = []
+        mis = w[w.kind == MISMATCH]
+        for r in mis.itertuples():
+            out.append(f"- **MISMATCH** {r.trade_id or r.ticker} · {r.item}: recorded {r.recorded}, re-run {r.now}. "
+                       f"{r.cause[:1].upper() + r.cause[1:]}. The journal keeps what was issued; the owner decides.")
+        trades = w[(w.kind != MISMATCH) & (w.trade_id != "")]
+        for r in trades.itertuples():
+            out.append(f"- {r.trade_id} {r.ticker} · {r.item}: {r.recorded} → {r.now} ({r.kind}: {r.cause}).")
+        tick = w[(w.kind != MISMATCH) & (w.trade_id == "")]
+        if len(tick):
+            divs = tick[tick.item.str.startswith("prices before")]
+            for when, g in divs.groupby(divs.item.str.replace("prices before ", "", regex=False)):
+                out.append(f"- The data source recorded dividends (ex-date {when}) for {', '.join(sorted(g.ticker))} "
+                           "and rescaled their earlier prices. No order or trade changed because of it.")
+            other = tick[~tick.item.str.startswith("prices before")]
+            for r in other.itertuples():
+                out.append(f"- {r.ticker} · {r.item}: {r.recorded} → {r.now} ({r.cause}).")
+        out.append("\nThe journal keeps orders and fills as first recorded; these lines say how the re-run's view "
+                   "of them has changed since, and why.")
+        return out
 
     def monthly(self, tr: pd.DataFrame) -> list[pathlib.Path]:
         if self.daily.empty:
@@ -810,11 +1335,28 @@ It can never count toward G2 (journal/rules.md). {len(tr)} closed trades.
 
 Verdict string from the backtest code (for practice only): {ts.verdict(m)}
 
+## On-time and late orders
+
+Orders computed after the open they were meant for (evenings processed late) could not have been placed by a real
+trader, so the on-time trades are the fair record of the process.
+
+{self._timing_table(tr)}
+
 ## What the practice taught
 {keep_section(path, "## What the practice taught") or TODO}
 """
         path.write_text(txt)
         return path
+
+    def _timing_table(self, tr: pd.DataFrame) -> str:
+        on, late = self._split(tr)
+        rows = []
+        for label, x in (("On time", on), ("Late (buy or sell computed after the open)", late), ("All", tr)):
+            n = len(x)
+            rows.append([label, n, money(cents(x)), money(x.pnl.mean()) if n else "n/a",
+                         f"{100 * (x.pnl > 0).mean():.0f}%" if n else "n/a",
+                         money(x.spy_pnl.mean()) if n and "spy_pnl" in x else "n/a"])
+        return md_table(rows, ["Orders", "Trades", "Total P/L", "Average", "Win rate", "SPY same dates (average)"])
 
     # ---- run log
     def log_run(self, new_days, late_days, n_new_trades, files) -> None:
@@ -830,6 +1372,7 @@ Verdict string from the backtest code (for practice only): {ts.verdict(m)}
     def new_and_late_days(self) -> tuple[list[str], list[str]]:
         runs = read_csv(self.pdir / "runs.csv")
         prev = pd.Timestamp(runs.last_bar.max()) if not runs.empty else START - pd.Timedelta(days=1)
+        self.prev_last = prev
         new = [d for d in self.cal if d > prev and d >= START]
         late = [d for d in new if self.now > dt.datetime.combine(self.C.next_session(d).date(), dt.time(9, 30), NY)]
         return [iso(d) for d in new], [iso(d) for d in late]
@@ -858,6 +1401,23 @@ def summary(pp: Paper, new_trades, checklists, lesson_items, new_days, late_days
         lines.append("Checklists: " + ", ".join(str(p.relative_to(pp.out)) for p in checklists))
     if lesson_items:
         lines.append("lessons.md: added " + ", ".join(lesson_items) + " (Keep/Change and REVIEW answers to fill in)")
+    told = [r for r in pp.new_restated if r["kind"] != MISMATCH]
+    if told:
+        bits, divs = [], {}
+        for r in told:
+            if r["trade_id"] and "limit" in r["item"]:
+                continue                                 # order limits: in the CSV and the weekly report
+            if r["trade_id"]:
+                bits.append(f"{r['trade_id']} {r['ticker']} {r['item']} {r['recorded']} -> {r['now']}" +
+                            (f" ({r['cause']})" if r["item"] == "P/L" else ""))
+            elif r["item"].startswith("prices before "):
+                divs.setdefault(r["item"][len("prices before "):], []).append(r["ticker"])
+            else:
+                bits.append(f"{r['ticker']} {r['item']} {r['recorded']} -> {r['now']} ({r['cause']})")
+        bits += [f"dividends recorded for {', '.join(sorted(v))} (ex-date {k}): earlier prices rescaled"
+                 for k, v in sorted(divs.items())]
+        lines.append("Restated by the data source, no decision changed (journal kept as filled; "
+                     "journal/paper/restatements.csv): " + "; ".join(bits))
     if pp.warnings:
         lines.append("WARNINGS: " + " | ".join(pp.warnings))
     if pp.last >= END and not pp.res.open_positions and not pp.res.next_orders:
@@ -897,9 +1457,12 @@ def main(argv=None):
     pp.pdir.mkdir(parents=True, exist_ok=True)
     new_days, late_days = pp.new_and_late_days()
     pp.late_now = late_days
-    pp.assign_ids()
-    olog = pp.orders_log()
-    new_trades = pp.sync_trades()
+    pp.check_data()                                  # M2: tonight's prices vs the bars as first seen
+    pp.assign_ids(new_days)
+    olog = pp.freeze(pp.orders_log())                # M2: the order log as issued
+    new_trades = pp.sync_trades(olog)
+    pp.check_positions(olog)
+    pp.save_restatements()
     pp.write_state(olog)
     files = pp.checklists()
     tr = pp.trades_with_bench()
@@ -908,6 +1471,7 @@ def main(argv=None):
     fin = pp.final_report(tr)
     if fin:
         files.append(fin)
+    pp.update_seen()
     try:
         import paper_dashboard
         files.append(paper_dashboard.build(pp, tr))
