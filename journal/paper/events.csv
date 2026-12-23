@@ -1,10 +1,10 @@
 date,kind,ticker,trade_id,detail
-2026-12-15,order,XLP,P-0001,buy limit 89.6580 for the next open
-2026-12-15,order,XLV,P-0002,buy limit 179.4078 for the next open
-2026-12-16,entry,XLP,P-0001,bought at 87.0100
-2026-12-16,entry,XLV,P-0002,bought at 174.0700
+2026-12-15,order,XLP,P-0001,buy limit 88.7618 for the next open
+2026-12-15,order,XLV,P-0002,buy limit 178.6883 for the next open
+2026-12-16,entry,XLP,P-0001,bought at 86.1403
+2026-12-16,entry,XLV,P-0002,bought at 173.3719
 2026-12-16,skip,XLP,,already held (R9/no duplicates)
-2026-12-17,exit order,XLV,P-0002,sell limit 174.2440 for the next open
-2026-12-18,exit,XLV,P-0002,"strategy at 178.2100, P/L +2.17"
-2026-12-18,exit order,XLP,P-0001,sell limit 87.3572 for the next open
-2026-12-21,exit,XLP,P-0001,"strategy at 88.0020, P/L +0.94"
+2026-12-17,exit order,XLV,P-0002,sell limit 173.5452 for the next open
+2026-12-18,exit,XLV,P-0002,"strategy at 177.4953, P/L +2.17"
+2026-12-18,exit order,XLP,P-0001,sell limit 86.4840 for the next open
+2026-12-21,exit,XLP,P-0001,"strategy at 88.0000, P/L +1.95"
