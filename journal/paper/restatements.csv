@@ -26,3 +26,12 @@ found_at,data_through,trade_id,ticker,item,recorded,now,kind,cause
 2026-12-22 19:21 EST,2026-12-22,P-0001,XLP,entry fill 2026-12-16,87.0100,86.1403,adjustment,"XLP dividend of about $0.891 a share, ex-date 2026-12-21: earlier prices x0.990005"
 2026-12-22 19:21 EST,2026-12-22,P-0001,XLP,exit fill 2026-12-21,88.0020,88.0000,revision,the data source revised the open of 2026-12-21
 2026-12-22 19:21 EST,2026-12-22,P-0001,XLP,P/L,+$0.94,+$1.95,adjustment,"held over the 2026-12-21 ex-date of a $0.891 dividend (about +$1.02 on 1.1481 shares): the re-run's P/L includes it, the journal's is price only"
+2026-12-24 19:21 EST,2026-12-24,,EEM,open of 2026-12-22,56.2850,56.2900,revision,the data source revised the open of 2026-12-22
+2026-12-24 19:21 EST,2026-12-24,,EFA,open of 2026-12-22,98.6750,98.6800,revision,the data source revised the open of 2026-12-22
+2026-12-24 19:21 EST,2026-12-24,,IEF,open of 2026-12-23,90.7273,90.7300,revision,the data source revised the open of 2026-12-23
+2026-12-24 19:21 EST,2026-12-24,,QQQ,open of 2026-12-22,670.1900,670.2000,revision,the data source revised the open of 2026-12-22
+2026-12-24 19:21 EST,2026-12-24,,QQQ,open of 2026-12-23,667.9800,668.0000,revision,the data source revised the open of 2026-12-23
+2026-12-24 19:21 EST,2026-12-24,,TLT,open of 2026-12-22,79.9700,79.9500,revision,the data source revised the open of 2026-12-22
+2026-12-24 19:21 EST,2026-12-24,,TLT,open of 2026-12-23,79.9700,79.9800,revision,the data source revised the open of 2026-12-23
+2026-12-24 19:21 EST,2026-12-24,,XLE,open of 2026-12-23,60.9650,60.9700,revision,the data source revised the open of 2026-12-23
+2026-12-24 19:21 EST,2026-12-24,,XLY,open of 2026-12-22,117.9430,117.9400,revision,the data source revised the open of 2026-12-22
