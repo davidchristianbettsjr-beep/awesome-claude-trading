@@ -8,3 +8,4 @@ processed_at,last_bar,new_days,late_days,open_positions,orders_next,trades_close
 2026-12-22 19:21 EST,2026-12-22,2026-12-22,,0,0,0,4,
 2026-12-23 19:21 EST,2026-12-23,2026-12-23,,0,0,0,4,trading day(s) missing from the data: 2026-12-22. No signals or fills can be simulated for them until the data source fills them in
 2026-12-24 19:21 EST,2026-12-24,2026-12-24,,0,0,0,4,
+2026-12-25 19:21 EST,2026-12-24,,,0,0,0,4,
