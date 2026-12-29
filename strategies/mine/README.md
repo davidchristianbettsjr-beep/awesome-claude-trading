@@ -21,7 +21,7 @@ All four side by side, and the decision for Phase 3: [backtests/phase2-summary.m
 | S5 | ETF pullback in an uptrend | backtested: **does not beat SPY** | [S5-etf-pullback.md](S5-etf-pullback.md) | [2026-12-16](../../backtests/S5-etf-pullback/2026-12-16/summary.md) |
 | S6 | Insider purchase clusters | backtested (round 2): **does not beat SPY** | [S6-insider-clusters.md](S6-insider-clusters.md) | [2026-12-19](../../backtests/round2-insider/2026-12-19/summary.md) |
 | S3b | Industry rotation, 3-month holds (rules v2) | backtested (round 3): **does not beat SPY** | [S3b-industry-rotation.md](S3b-industry-rotation.md) | [2026-12-21](../../backtests/round3-industry/2026-12-21/summary.md) |
-| S6b | Opportunistic insider clusters: routine buyers dropped, most dollars first (rules v2) | spec written; round 4 planned (test 2009–2012) | [S6b-opportunistic-insiders.md](S6b-opportunistic-insiders.md) | [plan](../../research/2026-12-28-round4-plan.md) |
+| S6b | Opportunistic insider clusters: routine buyers dropped, most dollars first (rules v2) | backtested (round 4): beats SPY in 2009–12 but **not S6 on the same data**; H7 rejected | [S6b-opportunistic-insiders.md](S6b-opportunistic-insiders.md) | [2026-12-28](../../backtests/round4-opportunistic/2026-12-28/summary.md) |
 | B | SPY benchmark: matched $100 trades + $500 buy-and-hold | spec v1 (2026-12-09) | [B-spy-benchmark.md](B-spy-benchmark.md) | with each strategy |
 
 ## Spec template

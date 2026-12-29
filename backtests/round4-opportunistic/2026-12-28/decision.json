@@ -1,0 +1,13 @@
+{
+ "rule_a": true,
+ "rule_b": false,
+ "rule_c": true,
+ "rule_d": true,
+ "rule_e": false,
+ "missing_share": 0.5768619837627956,
+ "flag_cost": false,
+ "flag_routine_definition": false,
+ "flag_2009": false,
+ "flag_one_company": false,
+ "decision": "REJECTED: BEATS SPY BUT NOT S6 (the filter doesn't help)"
+}

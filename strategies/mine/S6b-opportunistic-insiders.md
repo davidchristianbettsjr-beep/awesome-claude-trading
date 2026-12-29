@@ -6,7 +6,7 @@
 
 *Educational, not financial advice.*
 
-**Status: written, not yet tested (round 4).**
+**Status: rejected in round 4 (2026-12-28).** It beat SPY in 2009–2012 (+$0.37 per $50 trade, t 2.11; Sharpe 0.90 vs 0.69), but not S6 run on the same data (+$0.366 vs +$0.372 per trade): the two made 88% the same trades. 58% of the signals had no prices (survivorship). [Result](../../backtests/round4-opportunistic/2026-12-28/summary.md).
 
 - **Idea in one sentence:** S6, but count only purchases by insiders who don't buy on a fixed yearly calendar, and when slots are short, take the clusters with the most money first.
 - **Why it might work / who loses to us:**
@@ -84,4 +84,4 @@
 | Date | Variant | Seen results first? |
 |---|---|---|
 | 2026-12-19 | H7 written into the backlog after round 2: drop routine buyers (same month in each of the 3 previous years), rank by dollars | Yes: suggested by round 2's 2013–26 trades (who took the slots). It is never tested on that data |
-| 2026-12-28 | Round 4: S6b V1 (R4-a), S6 V1 under rules v2 as the reference (R4-b), S6b at 20 bps (R4-c), routine over 2 years (R4-d). Data: SEC files 2006–2012, test 2009–2012 | No: plan and spec committed before any 2006–2012 data was downloaded |
+| 2026-12-28 | Round 4: S6b V1 (R4-a), S6 V1 under rules v2 as the reference (R4-b), S6b at 20 bps (R4-c), routine over 2 years (R4-d). Data: SEC files 2006–2012, test 2009–2012 | No: plan and spec committed before any 2006–2012 data was downloaded. Run 2026-12-28: rejected (doesn't beat S6) |

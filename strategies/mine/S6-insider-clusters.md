@@ -8,6 +8,8 @@
 
 **Status: rejected in round 2 (2026-12-19).** Ahead of SPY per trade in 2020–26 (+$0.25, t 0.68), behind in 2013–19 and on Sharpe. [Result](../../backtests/round2-insider/2026-12-19/summary.md).
 
+*Information from round 4 (2026-12-28), not a change of status:* under rules v2, on SEC data for 2009–2012 nobody had looked at, S6 beat SPY: +$0.37 per $50 trade over SPY on the same dates, t 2.19, Sharpe 0.91 vs 0.69. 58% of its signals couldn't be tested (survivorship), so this is weak evidence. [Round 4 result](../../backtests/round4-opportunistic/2026-12-28/summary.md).
+
 - **Idea in one sentence:** when two or more of a company's own officers or directors buy its shares within 30 days, buy the stock at the open after the filing that completes the cluster becomes public.
 - **Why it might work / who loses to us:**
   - Insiders know their company best. Buying with their own money is a costly signal. Selling isn't, because insiders sell for many personal reasons.
@@ -68,3 +70,4 @@
 |---|---|---|
 | 2026-12-10 (Phase 1b) | Outline only: 2+ insiders within 30 days, entry after the filing date, R10 applies | No: no data was downloaded |
 | 2026-12-18 | Round 2: V1 (R2-a), V1 at 20 bps (R2-b), 3+ insiders (R2-c). Run 2026-12-19: rejected | No: plan and spec committed before any data |
+| 2026-12-28 | Round 4 reference run (R4-b): V1 unchanged, under rules v2, on SEC files 2006–2012 (test 2009–12). Beat SPY: +$0.37 per $50 trade, t 2.19, Sharpe 0.91 vs 0.69, but 58% of signals had no prices. Information only: S6 stays rejected | No: round 4 plan committed before any 2006–2012 data |
