@@ -2,10 +2,17 @@
 SEC insider-transaction data (Forms 3/4/5) for S6. Spec: strategies/mine/S6-insider-clusters.md.
 Round 2 plan (committed before any download): research/2026-12-18-round2-plan.md.
 
-  python3 -I code/project/insider.py download   quarterly ZIPs 2013 Q1..newest -> data/insider/
+  python3 -I code/project/insider.py download   quarterly ZIPs 2013 Q1..newest -> data/insider/ (round 2)
+  python3 -I code/project/insider.py download 2006q1 2012q4 --keep-tickers
+                     round 4: the earlier quarters, keeping round 2's company_tickers.json
   purchases()        qualifying Form 4 purchases, one row per transaction x qualifying owner
   symbols()          trading symbols each issuer used in its Form 4 filings, with first/last use
   company_tickers()  SEC's current CIK -> ticker list
+  filings_8k(ciks)   each company's 8-K filings (date, event date, items) from SEC's filing index,
+                     for round 4's earnings dates (Item 2.02)
+
+purchases(), symbols() and counts() read only the quarters from `first` to `last`. The defaults
+(2013 Q1 onward) are round 2's, so round 2 reproduces exactly when earlier quarters are on disk too.
 
 SEC asks automated clients to declare a contact in the User-Agent header. This script never
 holds that contact itself: it reads it at run time from the SEC_CONTACT environment variable,
@@ -29,6 +36,7 @@ import sys
 import time
 import zipfile
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -37,7 +45,9 @@ DIR = ROOT / "data" / "insider"
 RAW = DIR / "raw"
 PAGE = "https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets"
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/"
 FIRST = "2013q1"
+SUB_PAUSE = 0.2                  # seconds between filing-index requests (5 a second)
 PAUSE = 1.0                      # seconds between SEC requests (SEC allows up to 10 a second)
 
 # spec: "the security title doesn't contain ..." (common stock and ADSs count)
@@ -65,11 +75,11 @@ def _session() -> requests.Session:
     return s
 
 
-def _get(s: requests.Session, url: str, tries: int = 4) -> requests.Response:
+def _get(s: requests.Session, url: str, tries: int = 4, pause: float = PAUSE) -> requests.Response:
     for k in range(tries):
         r = s.get(url, timeout=120)
         if r.status_code == 200:
-            time.sleep(PAUSE)
+            time.sleep(pause)
             return r
         if r.status_code in (403, 429, 503):
             wait = 30 * (k + 1)
@@ -166,11 +176,19 @@ def parse_quarter(path: pathlib.Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]
 
 # ---------------------------------------------------------------- download + cache
 
-def download() -> None:
+def in_range(q: str, first: str = FIRST, last: str | None = None) -> bool:
+    return q >= first and (last is None or q <= last)
+
+
+def _quarter(path: pathlib.Path) -> str:
+    return path.name.split("_")[1].split(".")[0]
+
+
+def download(first: str = FIRST, last: str | None = None, tickers: bool = True) -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     RAW.mkdir(parents=True, exist_ok=True)
     s = _session()
-    links = {q: u for q, u in quarter_links(s).items() if q >= FIRST}
+    links = {q: u for q, u in quarter_links(s).items() if in_range(q, first, last)}
     if not links:
         raise SystemExit("No quarterly ZIP links found on the SEC page: the page layout may have changed")
     print(f"{len(links)} quarters available: {min(links)}..{max(links)}", flush=True)
@@ -193,13 +211,15 @@ def download() -> None:
         cpath.write_text(json.dumps(counts, indent=1))
         zp.unlink()                                       # keep only the compact extract
         print(f"  {q}: {n}", flush=True)
+    if not tickers:
+        return
     tk = _get(s, TICKERS_URL).json()
     (DIR / "company_tickers.json").write_text(json.dumps(tk))
     print(f"company_tickers.json: {len(tk):,} rows", flush=True)
 
 
-def purchases() -> pd.DataFrame:
-    files = sorted(DIR.glob("purchases_*.csv.gz"))
+def purchases(first: str = FIRST, last: str | None = None) -> pd.DataFrame:
+    files = sorted(f for f in DIR.glob("purchases_*.csv.gz") if in_range(_quarter(f), first, last))
     if not files:
         raise SystemExit("No insider data yet: run `python3 -I code/project/insider.py download` first")
     df = pd.concat([pd.read_csv(f, dtype={"cik": str, "owner_cik": str, "accession": str, "trans_sk": str})
@@ -212,9 +232,10 @@ def purchases() -> pd.DataFrame:
     return df.drop_duplicates(["accession", "trans_sk", "owner_cik"])
 
 
-def symbols() -> pd.DataFrame:
+def symbols(first: str = FIRST, last: str | None = None) -> pd.DataFrame:
     df = pd.concat([pd.read_csv(f, dtype={"ISSUERCIK": str}, parse_dates=["first", "last"])
-                    for f in sorted(DIR.glob("symbols_*.csv.gz"))], ignore_index=True)
+                    for f in sorted(DIR.glob("symbols_*.csv.gz")) if in_range(_quarter(f), first, last)],
+                   ignore_index=True)
     df["cik"] = df.ISSUERCIK.str.lstrip("0")
     return df.groupby(["cik", "symbol"], as_index=False).agg(first=("first", "min"), last=("last", "max"))
 
@@ -229,12 +250,96 @@ def company_tickers() -> pd.DataFrame:
     return df[["cik", "ticker", "title", "order"]]
 
 
-def counts() -> dict:
-    return json.loads((DIR / "counts.json").read_text())
+def counts(first: str = FIRST, last: str | None = None) -> dict:
+    return {q: n for q, n in json.loads((DIR / "counts.json").read_text()).items() if in_range(q, first, last)}
+
+
+# ---------------------------------------------------------------- 8-K filings (round 4: earnings dates)
+
+SUB_COLS = ["accessionNumber", "filingDate", "reportDate", "form", "items"]
+
+
+def parse_submissions(block: dict) -> pd.DataFrame:
+    """One page of SEC's filing index (the 'recent' block, or an older-filings file) -> one row per filing."""
+    cols = {c: block.get(c, []) for c in SUB_COLS}
+    n = len(cols["accessionNumber"])
+    if any(len(v) != n for v in cols.values()):
+        raise ValueError("filing index: columns of different lengths")
+    df = pd.DataFrame(cols)
+    for c in ("filingDate", "reportDate"):
+        df[c] = pd.to_datetime(df[c], format="%Y-%m-%d", errors="coerce")          # "" -> NaT
+    df["items"] = df["items"].fillna("").astype(str)
+    return df
+
+
+def filings_8k(ciks, start: str = "2005-01-01", end: str = "2013-12-31", pause: float = SUB_PAUSE) -> pd.DataFrame:
+    """8-K filings (form, filing date, event date, items) for each CIK, from data.sec.gov/submissions.
+    Cached in data/insider/filings_8k.csv.gz; CIKs already fetched (even with no 8-Ks) aren't requested again.
+    The JSON is untrusted data: only these fields are read, and nothing in it is executed."""
+    path, done_path = DIR / "filings_8k.csv.gz", DIR / "filings_8k_ciks.json"
+    have = pd.read_csv(path, dtype={"cik": str, "accessionNumber": str, "form": str, "items": str},
+                       parse_dates=["filingDate", "reportDate"],
+                       keep_default_na=False, na_values={"filingDate": [""], "reportDate": [""]}) \
+        if path.exists() else pd.DataFrame(columns=["cik"] + SUB_COLS)
+    done = set(json.loads(done_path.read_text())) if done_path.exists() else set()
+    todo = sorted({str(int(c)) for c in ciks} - done)
+    if not todo:
+        return have
+    s = _session()
+    lo, hi = pd.Timestamp(start), pd.Timestamp(end)
+    rows = []
+
+    def save(k):
+        nonlocal have, rows
+        have = pd.concat([have] + rows, ignore_index=True).drop_duplicates(["cik", "accessionNumber"])
+        rows = []
+        have.to_csv(path, index=False)
+        done_path.write_text(json.dumps(sorted(done)))
+        print(f"  8-K filing index: {k}/{len(todo)} companies", flush=True)
+
+    k = 0
+    try:
+        for k, c in enumerate(todo, 1):
+            try:
+                j = _get(s, f"{SUBMISSIONS_URL}CIK{int(c):010d}.json", pause=pause).json()
+            except requests.HTTPError as exc:                   # 404: SEC has no filing index for this CIK
+                if exc.response is None or exc.response.status_code != 404:
+                    raise
+                done.add(c)
+                continue
+            pages = [parse_submissions(j.get("filings", {}).get("recent", {}))]
+            for f in j.get("filings", {}).get("files", []):
+                if pd.Timestamp(f.get("filingTo", "2100-01-01")) < lo or pd.Timestamp(f.get("filingFrom", "1900-01-01")) > hi:
+                    continue                                     # an older-filings page outside the window
+                name = str(f.get("name", ""))
+                if not re.fullmatch(r"CIK\d{10}-submissions-\d{3}\.json", name):
+                    raise ValueError(f"unexpected filing-index page name {name!r}")
+                pages.append(parse_submissions(_get(s, SUBMISSIONS_URL + name, pause=pause).json()))
+            df = pd.concat(pages, ignore_index=True)
+            rows.append(df[df.form.isin(["8-K", "8-K/A"]) & df.filingDate.between(lo, hi)].assign(cik=c))
+            done.add(c)
+            if k % 200 == 0:
+                save(k)
+    finally:                                                     # keep what was fetched, even after a refusal
+        save(k)
+    return have
+
+
+def results_dates(f8k: pd.DataFrame) -> dict:
+    """{cik: sorted datetime64[D] array} of earnings report dates: original 8-Ks listing Item 2.02
+    (results of operations); both the event date and the filing date count."""
+    f = f8k[(f8k.form == "8-K") & f8k["items"].astype(str).map(lambda x: "2.02" in re.findall(r"\d+\.\d+", x))]
+    out = {}
+    for c, g in f.groupby("cik"):
+        d = pd.concat([g.filingDate, g.reportDate]).dropna().to_numpy("datetime64[D]")
+        out[str(c)] = np.unique(d)
+    return out
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["download"]:
-        download()
+    a = sys.argv[1:]
+    if a[:1] == ["download"]:
+        qs = [x for x in a[1:] if re.fullmatch(r"\d{4}q[1-4]", x)]
+        download(qs[0] if qs else FIRST, qs[1] if len(qs) > 1 else None, tickers="--keep-tickers" not in a)
     else:
         print(__doc__)

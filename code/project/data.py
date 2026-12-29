@@ -68,20 +68,21 @@ def load_ohlcv(tickers, start="2000-01-01", end=None, max_age_hours=12.0,
 
 
 def load_ohlcv_many(tickers, start="2000-01-01", end=None, chunk=80, pause=3.0,
-                    max_age_days: float = 3.0) -> dict[str, pd.DataFrame]:
+                    max_age_days: float = 3.0, adjusted: bool = True) -> dict[str, pd.DataFrame]:
     """Same as load_ohlcv, for hundreds/thousands of tickers.
 
     Downloads in polite batches but caches PER TICKER (data/cache/ticker/<T>_<start>.pkl),
     so adding tickers later only downloads the new ones. Tickers Yahoo has no data
     for (delisted/renamed) are cached as empty, so they aren't re-requested every run.
     A batch that comes back mostly empty is treated as rate-limiting and retried.
+    adjusted=False gives Yahoo's actual prices (split-adjusted, not dividend-adjusted), cached apart.
     """
     tdir = CACHE / "ticker"
     tdir.mkdir(parents=True, exist_ok=True)
     tickers = sorted(set(tickers))
 
     def tpath(t):
-        return tdir / f"{t}_{start}_{end}.pkl"
+        return tdir / f"{t}_{start}_{end}{'' if adjusted else '_raw'}.pkl"
 
     todo = [t for t in tickers if not tpath(t).exists()
             or time.time() - tpath(t).stat().st_mtime > max_age_days * 86400]
@@ -89,7 +90,7 @@ def load_ohlcv_many(tickers, start="2000-01-01", end=None, chunk=80, pause=3.0,
         batch = todo[i:i + chunk]
         for attempt in range(4):
             try:
-                got = _download(batch, start, end)
+                got = _download(batch, start, end, adjusted)
                 empty = [t for t in batch if got["Close"][t].isna().all()]
                 if len(empty) > 0.5 * len(batch) and len(batch) >= 10:
                     raise RuntimeError(f"{len(empty)}/{len(batch)} empty: probably rate-limited")
@@ -114,9 +115,9 @@ def load_ohlcv_many(tickers, start="2000-01-01", end=None, chunk=80, pause=3.0,
     return {f: out[f].reindex(idx) for f in FIELDS}
 
 
-def _download(tickers, start, end) -> dict[str, pd.DataFrame]:
+def _download(tickers, start, end, adjusted: bool = True) -> dict[str, pd.DataFrame]:
     import yfinance as yf
-    raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False,
+    raw = yf.download(tickers, start=start, end=end, auto_adjust=adjusted, progress=False,
                       group_by="column", threads=True)
     out = {}
     for f in FIELDS:
