@@ -40,3 +40,5 @@ found_at,data_through,trade_id,ticker,item,recorded,now,kind,cause
 2026-12-25 19:21 EST,2026-12-24,,QQQ,open of 2026-12-24,679.0400,679.0500,revision,the data source revised the open of 2026-12-24
 2026-12-29 19:21 EST,2026-12-29,,QQQ,open of 2026-12-28,676.0420,676.1900,revision,the data source revised the open of 2026-12-28
 2026-12-29 19:21 EST,2026-12-29,,TLT,open of 2026-12-28,79.7480,79.7400,revision,the data source revised the open of 2026-12-28
+2026-12-30 19:21 EST,2026-12-30,,IEF,open of 2026-12-29,90.5400,90.5500,revision,the data source revised the open of 2026-12-29
+2026-12-30 19:21 EST,2026-12-30,,TLT,open of 2026-12-29,79.3750,79.3800,revision,the data source revised the open of 2026-12-29
