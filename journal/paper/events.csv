@@ -8,3 +8,7 @@ date,kind,ticker,trade_id,detail
 2026-12-18,exit,XLV,P-0002,"strategy at 177.4953, P/L +2.17"
 2026-12-18,exit order,XLP,P-0001,sell limit 86.4840 for the next open
 2026-12-21,exit,XLP,P-0001,"strategy at 88.0000, P/L +1.95"
+2026-12-31,order,XLY,P-0003,buy limit 119.1666 for the next open
+2026-12-31,order,XLRE,P-0004,buy limit 44.5740 for the next open
+2026-12-31,order,XLF,P-0005,buy limit 55.9980 for the next open
+2026-12-31,order,XLC,P-0006,buy limit 116.1984 for the next open

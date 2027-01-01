@@ -1,1 +1,5 @@
 for_session,trade_id,ticker,order,price,note
+2027-01-04,P-0003,XLY,buy limit at the open,119.1666,$100; 2-day RSI 5.2; checklist journal/checklists/2026-12-31-XLY.md
+2027-01-04,P-0004,XLRE,buy limit at the open,44.574,$100; 2-day RSI 5.3; checklist journal/checklists/2026-12-31-XLRE.md
+2027-01-04,P-0005,XLF,buy limit at the open,55.998,$100; 2-day RSI 6.5; checklist journal/checklists/2026-12-31-XLF.md
+2027-01-04,P-0006,XLC,buy limit at the open,116.1984,$100; 2-day RSI 7.8; checklist journal/checklists/2026-12-31-XLC.md
